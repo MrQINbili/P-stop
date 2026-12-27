@@ -4,6 +4,13 @@
 
 [项目现状](docs/未完成事项.md) · [课程原文](docs/课程实施方案.md) · [文档索引](docs/README.md) · [数据库设计](docs/数据模型.md) · [E-R 图](docs/停车场ER图.svg) · [个人报告](report/README.md) · [里程碑](plan/README.md) · [离线演示](slides/deck.html)
 
+## 克隆后直接使用
+
+- 双击 [成品里的答辩稿](成品/停车场管理系统.html) 离线放映，全套 38 页。方向键翻页，O 打开目录，A 全显，E 编辑，Ctrl 或 Cmd 加 S 导出副本。
+- [逐页高清图片](成品/逐页图片/)按页码排列。[功能模块图](成品/逐页图片/04.png)、[停车流程](成品/逐页图片/05.png)、[部署架构](成品/逐页图片/07.png)和[独立 E-R 图](成品/停车场ER图.png)可用于报告。
+- Windows 安装 Microsoft sqlcmd 后，双击[验收数据库.cmd](验收数据库.cmd)，输入 SQL Server 2025 实例与专用新空库名。使用 Windows 集成认证。请先读[运行与回退说明](docs/本机开发.md)。
+- [数据库对象与调用约定](docs/数据模型.md)列出全部视图、函数和存储过程。源码静态检查与 Windows 实测状态见[项目现状](docs/未完成事项.md)。
+
 ## 技术选型
 
 |部分|选定方案|分工与代价|
@@ -47,7 +54,9 @@
 ├── report/                   # 每人手写报告提纲
 ├── plan/                     # 里程碑与分工
 ├── slides/                   # 离线汇报
-├── tools/                    # 仓库检查工具
+├── 成品/                     # 可直接放映的单文件与 PNG 图片
+├── 验收数据库.cmd             # Windows 空库验收入口
+├── tools/                    # 仓库检查与导图工具
 ├── AGENTS.md                 # 协作约定
 └── .gitignore                # 排除凭据、备份与生成物
 ```
@@ -61,6 +70,12 @@
 |数据库|实例待确认|另一台 Windows 主机|
 |在线环境|未上线|无|
 
-在 Mac 的仓库根执行 `python3 tools/check_docs.py`。双击 [slides/deck.html](slides/deck.html) 离线放映，方向键翻页，O 打开目录，A 全显，E 编辑。
+在 Mac 的仓库根执行 `python3 tools/check_docs.py`。演示稿只编辑 [HTML 源文件](slides/deck.html)，修改后在已装 Chrome 的开发机重新导出。导出工具使用 Node.js 和 playwright-core 1.58.2，在 tools 目录内执行以下命令。
+
+```sh
+cd tools
+npm install --no-save --package-lock=false playwright-core@1.58.2
+node export_slides.cjs
+```
 
 业务工程清单、安装与启动步骤在开发阶段补齐。前端依赖和构建缓存保留在前端工程，虚拟环境保留在后端工程。按[移交方案](docs/部署方案.md)转到 Windows 调试，按[验收清单](docs/验收标准.md)核对源码、数据库与个人报告。

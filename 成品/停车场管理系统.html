@@ -1,0 +1,1029 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>停车场管理系统 · 数据库系统原理专业实践周</title>
+<style>
+:root {
+  --paper:#f6f3ee; --tint:#efeae2; --white:#fff; --ink:#171a1f; --dim:#3d4650;
+  --line:#e2ddd3; --gray:#666d76; --orange:#c2410c; --green:#1f4e46; --dark:#14171c;
+  --inverse:#f2efe8; --light:#b9bfc6; --hot:#ff966b; --overlay:rgba(10,12,15,.97);
+  --tone:linear-gradient(120deg,var(--orange),#8f2f08 60%,#5f1f05);
+  --font:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  --mono:SFMono-Regular,Consolas,Menlo,monospace;
+  --scale:min(1.45cqw,2.32cqh); --gap:1em; --pad:5.8cqw; --radius:.75em;
+  --head:2.68em; --hero:4.35em; --copy:1.04em; --small:.84em; --tiny:.73em;
+  --night:#15191f; --sql:#dfe4ea; --sum:2.45em; --script:.89em; --span:82cqh;
+  --nav:2rem; --round:.5rem; --bar:3px; --hotzone:90px;
+}
+* {box-sizing:border-box}
+body,h1,h2,h3,p {margin:0}
+body {font-family:var(--font); background:var(--paper); overflow:hidden; font-variant-numeric:tabular-nums}
+.stage {height:100dvh; width:100%; display:grid; place-items:center}
+.deck {position:relative; width:100%; height:100%; container-type:size}
+.slide {
+  position:absolute; inset:0; background:var(--paper); color:var(--ink); display:flex;
+  flex-direction:column; padding:7.5cqh var(--pad) 4.75cqh; font-size:var(--scale);
+  visibility:hidden; opacity:0; transition:opacity var(--fade),visibility var(--fade);
+}
+.active,.audit .slide {visibility:visible; opacity:1; z-index:1}
+.dark,.chapter {
+  --ink:var(--inverse); --dim:var(--light); --gray:var(--light); --accent:var(--hot);
+  --line:#ffffff30; background:var(--dark)
+}
+.chapter:not(.dark) {background:var(--tone); --accent:var(--white); --dim:var(--inverse); --gray:var(--inverse)}
+.title {font-size:var(--head); line-height:1.18; letter-spacing:-.025em; text-wrap:balance}
+.sub {font-size:1.16em; line-height:1.65; color:var(--dim); margin-top:var(--gap)}
+.kicker,.idx,.foot,.sec-num,.mark {font-family:var(--mono)}
+.kicker,.idx {font-size:var(--tiny); color:var(--accent,var(--orange)); font-weight:700; letter-spacing:.16em}
+.kicker {margin-bottom:3.5cqh}
+.body {display:flex; flex:1; flex-direction:column; justify-content:center; gap:calc(1.6 * var(--gap))}
+.foot {display:flex; justify-content:space-between; color:var(--gray); font-size:var(--tiny); margin-top:var(--gap);
+  border-top:1px solid var(--line); padding-top:1.6cqh; letter-spacing:.06em}
+.cover .title {font-size:var(--hero)}
+.cover .sub {font-size:1.45em}
+.cover .body {justify-content:space-between; padding:7cqh 0 4cqh}
+.mark,.sec-num {position:absolute; pointer-events:none; font-weight:bold; line-height:1; animation:drift var(--drift) ease-in-out infinite alternate paused}
+.mark {top:5cqh; right:var(--pad); opacity:.055; font-size:20em}
+.sec-num {bottom:13cqh; right:var(--pad); font-size:10em; opacity:.14}
+.active :is(.mark,.sec-num) {animation-play-state:running}
+@keyframes drift {to{transform:translateX(-4%) rotate(-3deg)}}
+.chapter .title {font-size:3.28em}
+.chapter .kicker {margin-bottom:0}
+.cols,.flow {display:grid; gap:var(--gap); grid-auto-columns:minmax(0,1fr); grid-auto-flow:column}
+.contents {grid-template-columns:1fr 1fr; grid-auto-flow:row}
+.card {padding:1.35em; background:var(--white); border:1px solid var(--line); border-radius:var(--radius)}
+.card h3,.step h3,.point h3 {font-size:1.34em; margin:.42em 0; line-height:1.35}
+.card p,.step p,.point p {line-height:1.66; color:var(--dim); font-size:var(--copy); text-wrap:pretty}
+.point {border-top:1px solid var(--line); padding:1.45em 1.25em 1.45em 0}
+.stat {border-left:1px solid var(--line); padding-left:1.5em; color:var(--dim)}
+.stat b {display:block; color:var(--ink); font:700 2.85em var(--mono); margin-bottom:.18em}
+.stat:first-child {border:none; padding:0}
+.navline {font-size:var(--small); letter-spacing:.08em; color:var(--accent); margin-top:4cqh}
+.note {font-size:.94em; line-height:1.55; color:var(--dim); padding-left:.9em; border-left:.15em solid var(--orange)}
+.flow {gap:calc(2.4 * var(--gap))}
+.step {position:relative; padding:1.4em 0; border-top:.18em solid var(--orange)}
+.step:not(:first-child)::before {content:"→"; position:absolute; top:0; left:-1.1em; font-size:2em; color:var(--orange)}
+table {width:100%; border-collapse:collapse; font-size:var(--copy)}
+td,th {padding:1em .68em; border-bottom:1px solid var(--line); text-align:left}
+td:first-child {font-weight:700; padding-left:0; color:var(--green)}
+th {font-size:var(--small); color:var(--gray); border-bottom:2px solid var(--ink)}
+th:first-child {padding-left:0}
+.relation {display:flex; align-items:center; gap:var(--gap)}
+.relation .card {flex:1}
+.relation b {color:var(--orange); font:700 1.25em var(--mono); white-space:nowrap}
+.relation .card:nth-child(3) {background:var(--green); color:var(--white); --dim:var(--white); --accent:var(--white); flex:1.45}
+.quote {font-size:1.9em; font-weight:650; line-height:1.6; color:var(--green)}
+.track {display:flex; align-items:center; gap:var(--gap); padding:1.1em 0; border-bottom:1px solid var(--line)}
+.track b {flex:1; font-size:1.25em}
+.track p {flex:1.7; color:var(--dim)}
+.track strong {font:700 1.7em var(--mono); color:var(--orange)}
+.track i {flex:.9; height:.45em; background:var(--line)}
+.track i::before {content:""; display:block; height:100%; width:var(--score); background:var(--orange); transform-origin:left}
+.contents {grid-template-columns:repeat(3,1fr)}
+.contents .card {padding:1.15em}
+.compact td,.compact th {padding-block:.72em}
+.map {display:grid; grid-template-columns:1fr 2.65fr; align-items:center; gap:calc(2 * var(--gap))}
+.map .point {padding:.8em 0}
+.diagram {display:grid;grid-template-columns:1fr 2.34fr;grid-template-rows:auto auto 1fr auto;column-gap:var(--gap)}
+.diagram .title {font-size:var(--sum);max-width:7.6em}
+.diagram .body,.diagram .map {display:contents}
+.diagram .maptext {align-self:center}
+.diagram .foot {grid-column:span 2}
+.diagram .map svg {grid-column:2;grid-row:1 / span 3;align-self:center;max-height:var(--span)}
+.map svg {display:block; width:100%;max-height:var(--span)}
+.code {font:var(--script)/1.6 var(--mono); background:var(--night); color:var(--sql); padding:1.5em;
+  margin:0; border-radius:var(--radius); white-space:pre-wrap; overflow-wrap:anywhere}
+.charges .track b {flex:1.1}
+.charges .track i {flex:3}
+.charges .track strong {flex:1;text-align:right}
+.money td:nth-child(2) {font-family:var(--mono); color:var(--orange);font-weight:700}
+.money td:nth-child(2),.money th:nth-child(2) {text-align:right;padding-right:2em}
+.tree {display:grid; grid-template-columns:repeat(4,1fr); position:relative; gap:var(--gap)}
+.tree .point {border-top:.15em solid var(--green);padding:var(--gap) 0}
+.tree::before {content:""; position:absolute; inset:-1.3em 12.5% auto; border-top:1px solid var(--green)}
+.tree .point::before {content:"";position:absolute;height:1.3em;top:-1.3em;margin-left:11.85%;border-left:1px solid var(--green)}
+.branch {text-align:center; color:var(--green); font-size:1.55em; padding-bottom:.75em; position:relative}
+.branch::after {content:"";position:absolute;top:calc(100% - .75em);height:1.05em;left:50%;border-left:1px solid var(--green)}
+[contenteditable] {outline:1px dashed var(--orange); cursor:text}
+button,select {font:inherit; border:1px solid transparent; background:var(--ink); color:var(--inverse); border-radius:var(--round); padding:.5em .8em; cursor:pointer}
+button:hover,select:hover {border-color:var(--hot)}
+[hidden] {display:none!important}
+.progress,.nav,.hot,.overview,.save,.notice {position:fixed; z-index:3}
+.progress {bottom:0; height:var(--bar); background:var(--orange); width:100%; transform-origin:left; transition:transform var(--progress)}
+.nav {right:1vw; bottom:1vh; opacity:0; transition:opacity var(--fade)}
+.nav button {width:var(--nav); height:var(--nav); padding:0; font-size:1.25rem; background:var(--gray)}
+.nav:hover,.nav:focus-within,.awake .nav {opacity:.85}
+.hot {inset:0 auto auto 0; width:var(--hotzone); height:var(--hotzone); opacity:0; padding:.5em}
+.hot:hover,.hot:focus-within {opacity:1}
+:fullscreen .hot {display:none}
+.notice {bottom:12vh; left:50%; transform:translateX(-50%); background:var(--dark); color:var(--inverse); padding:var(--gap); border-radius:var(--round)}
+.save {bottom:1vh; left:50%; transform:translateX(-50%)}
+.overview {inset:0; background:var(--overlay); color:var(--inverse); padding:5vmin; overflow:auto}
+.overview header {display:flex; align-items:center; justify-content:space-between; margin-bottom:var(--gap)}
+.grid {display:grid; grid-template-columns:repeat(4,1fr); gap:var(--gap)}
+.grid button {text-align:left; padding:1em; animation:rise var(--fade) both}
+.grid button span {display:block; color:var(--hot); font-family:var(--mono); margin-bottom:.65em}
+@keyframes rise {from {opacity:0;transform:translateY(var(--lift))}}
+.audit {overflow:auto}
+.audit .stage,.audit .deck {display:block; height:auto}
+.audit .deck {container-type:normal}
+.audit .slide {position:relative; aspect-ratio:var(--ratio); container-type:size; width:100%}
+.audit .slide {font-size:min(1.45vw,calc(2.32vw / var(--ratio)));padding:calc(7.5vw / var(--ratio)) 5.8vw calc(4.75vw / var(--ratio))}
+.audit :is(.progress,.nav,.hot),.editing .nav {display:none}
+.audit *,.editing *,.static * {transition:none!important; animation:none!important}
+@media (prefers-reduced-motion:reduce) {*{transition:none!important; animation:none!important}}
+@media print {
+  * {animation:none!important; transition:none!important; opacity:1!important; visibility:visible!important;
+    print-color-adjust:exact; -webkit-print-color-adjust:exact; outline:none!important}
+  body,.stage,.deck {display:block; height:auto; width:auto; overflow:visible}
+  .deck {container-type:normal}
+  .slide,.audit .slide {position:relative; height:var(--ph); width:var(--pw); font-size:min(1.45vw,2.32vh);
+    padding:7.5vh 5.8vw 4.75vh; container-type:size; break-after:page}
+  .slide:last-child {break-after:auto}
+  .mark {opacity:.055!important} .sec-num {opacity:.14!important}
+  .progress,.nav,.hot,.save,.overview,.notice {display:none!important}
+}
+</style>
+</head>
+<body>
+<div class="stage"><main class="deck">
+<section class="slide dark cover">
+  <span class="mark" aria-hidden="true">停</span>
+  <div class="body">
+    <header>
+      <p class="kicker">数据库系统原理　/　专业实践周</p>
+      <h1 class="title">停车场管理系统</h1>
+      <p class="sub">用一条停车记录追踪车辆从入场到离场的全过程</p>
+      <p class="navline">系统设计　/　关系模型　/　临停计费　/　数据库操作　/　程序设计　/　验收与提交</p>
+    </header>
+    <div class="cols">
+      <div class="stat"><b data-value="13">13</b><span>业务表</span></div>
+      <div class="stat"><b data-value="77">77</b><span>字段</span></div>
+      <div class="stat"><b data-value="21">21</b><span>外键</span></div>
+      <div class="stat"><b data-value="5">5</b><span>查询视图</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">CONTENTS</p><h2 class="title">一次停车如何留下可核查的记录？</h2>
+  <div class="body">
+    <div class="cols contents">
+      <article class="card"><span class="idx">CH.01　P03–07</span><h3>系统设计</h3><p>从选车位到收款，哪些操作需要留下记录？</p></article>
+      <article class="card"><span class="idx">CH.02　P08–13</span><h3>关系模型</h3><p>车辆、车位、月卡和收款怎样关联？</p></article>
+      <article class="card"><span class="idx">CH.03　P14–19</span><h3>临停计费</h3><p>20 分钟、整小时和跨日分别怎样收费？</p></article>
+      <article class="card"><span class="idx">CH.04　P20–27</span><h3>数据库操作</h3><p>哪些 SQL 语句负责查询、办理月卡和结算？</p></article>
+      <article class="card"><span class="idx">CH.05　P28–31</span><h3>程序设计</h3><p>前后端怎样交接，断线后如何避免重复收款？</p></article>
+      <article class="card"><span class="idx">CH.06　P32–37</span><h3>验收与提交</h3><p>怎样检验业务结果并整理手写报告？</p></article>
+    </div>
+    <p class="note">本次汇报聚焦数据库设计与 SQL 源码，Windows 实例运行和应用联调尚待验证。</p>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <span class="sec-num">01</span><div class="body"><p class="kicker">CH.01　/　OPERATIONS</p>
+    <h2 class="title">谁能把车停进这个车位？</h2><p class="sub">值班员按车位分配车辆，管理员维护规则，双方都能按记录核查结果</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">01　/　系统设计　　功能模块图</p><h2 class="title">一次停车涉及四组业务模块</h2>
+  <div class="body">
+    <h3 class="branch">停车场管理系统</h3><div class="tree">
+      <article class="point"><span class="idx">01</span><h3>车辆与车位</h3><p>按区域查询空位，按车牌查找车辆档案和停车记录。</p></article>
+      <article class="point"><span class="idx">02</span><h3>入场与出场</h3><p>登记车位和时间。结算后，车位重新开放。</p></article>
+      <article class="point"><span class="idx">03</span><h3>计费与月卡</h3><p>按入场费率报价，核对月卡权益，登记线下收款。</p></article>
+      <article class="point"><span class="idx">04</span><h3>权限与对账</h3><p>按账号分配操作权限，按日期核对流水和日志。</p></article>
+    </div>
+    <p class="note">实训目标是把业务要求转成表和约束，再用查询与事务检验数据是否一致。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">01　/　系统设计</p><h2 class="title">一次停车对应一条记录</h2>
+  <div class="body">
+    <div class="flow">
+      <article class="step"><span class="idx">01</span><h3>查空位</h3><p>登录后查看车位图，选择已启用的空闲车位。</p></article>
+      <article class="step"><span class="idx">02</span><h3>登记入场</h3><p>填入车牌，选定车位，系统记下入场时间。</p></article>
+      <article class="step"><span class="idx">03</span><h3>出场结算</h3><p>核对月卡和费用，确认收款或免费依据后登记出场。</p></article>
+      <article class="step"><span class="idx">04</span><h3>查历史</h3><p>按车牌回查历次停车使用的车位和起止时间。</p></article>
+    </div>
+    <p class="note">标准版采用人工登记车牌和线下收款确认。系统记录支付渠道，不接入支付平台或道闸。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">01　/　系统设计</p><h2 class="title">只有启用且空闲的车位才能分配</h2>
+  <div class="body">
+    <p class="quote">对已启用的车位，先看是否有未出场的停车记录。</p>
+    <div class="cols">
+      <article class="point"><span class="idx">有</span><h3>车位占用</h3><p>值班员可以查到在场车辆。另一辆车需要重新选位。</p></article>
+      <article class="point"><span class="idx">没有</span><h3>车位空闲</h3><p>下一辆车可以申请使用该车位。已出场的记录继续保留。</p></article>
+    </div>
+    <p class="note">停用区域、停用车位和维修车位都不能分配。只有数据库返回有效结果，网页才能显示空位。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">01　/　系统设计　　目标环境</p><h2 class="title">Mac 负责开发，两台 Windows 主机负责运行</h2>
+  <div class="body">
+    <div class="flow">
+      <article class="step"><span class="idx">Mac</span><h3>开发机</h3><p>编写源码、依赖清单和文档，移交源码。</p></article>
+      <article class="step"><span class="idx">Windows 应用机</span><h3>Vue 3</h3><p>浏览器显示车位，提交车牌及所选车位。</p></article>
+      <article class="step"><span class="idx">同一应用机</span><h3>Python / FastAPI</h3><p>校验输入和权限，调用数据库存储过程。</p></article>
+      <article class="step"><span class="idx">Windows 数据库机</span><h3>SQL Server 2025</h3><p>保存停车记录，检查约束，管理备份。</p></article>
+    </div>
+    <p class="note">网页与服务端处于设计阶段。数据库凭据只留在服务端。Windows 应用机需单独安装依赖并测试跨机连接。</p>
+  </div>
+</section>
+
+<section class="slide chapter dark">
+  <span class="sec-num">02</span><div class="body"><p class="kicker">CH.02　/　DATA MODEL</p>
+    <h2 class="title">怎样保留多次停车的历史？</h2><p class="sub">每次入场新建一条记录，出场时补齐同一条记录</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">02　/　关系模型　　局部 E-R 图</p><h2 class="title">停车记录将车辆和车位关联起来</h2>
+  <div class="body">
+    <div class="relation">
+      <article class="card"><span class="idx">Vehicle</span><h3>车辆</h3><p>车辆标识</p><p>车牌</p></article>
+      <b>1 ─ 0..N</b>
+      <article class="card"><span class="idx">ParkingRecord</span><h3>停车记录</h3><p>记录标识</p><p>车辆标识、车位标识</p><p>入场时间、出场时间</p></article>
+      <b>0..N ─ 1</b>
+      <article class="card"><span class="idx">Space</span><h3>车位</h3><p>车位标识</p><p>车位编号</p><p>启用状态</p></article>
+    </div>
+    <p class="note">每条记录对应一辆车、一个车位和入场时的费率版本。同一辆车或同一个车位可以关联多条历史记录。</p>
+  </div>
+</section>
+
+<section class="slide diagram">
+  <p class="kicker">02　/　关系模型　　完整 E-R 图</p><h2 class="title">13 张表通过 21 条外键关联</h2>
+  <div class="body">
+    <div class="map"><div><div class="maptext">
+      <article class="point"><span class="idx">01　/　停车</span><h3>按记录找车辆</h3><p>停车记录连接车型对应的费率、车位和车辆。</p></article>
+      <article class="point"><span class="idx">02　/　收入</span><h3>按来源查流水</h3><p>每笔收款只对应一次停车或一次月卡办理。</p></article>
+      <article class="point"><span class="idx">03　/　经办</span><h3>按账号查责任</h3><p>入场人和出场人可以不同，系统分别记录。</p></article>
+    </div></div>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1300" role="img" aria-labelledby="title desc">
+<title id="title">停车场管理系统 E-R 图</title>
+<desc id="desc">车辆、车位与规则关联一次停车。停车记录或月卡有效期可产生一笔收款。下方列出经办用户与业务的关联。</desc>
+<rect width="100%" height="100%" fill="#F6F7F4"/>
+<text x="64" y="74" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="39" text-anchor="start">停车场管理系统  /  E-R 图</text>
+<text x="64" y="116" fill="#006958" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="22" text-anchor="start">停车业务与月卡收费</text>
+<text x="1720" y="70" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="22" text-anchor="end">1  恰好一个　　 0..1  零或一个　　 0..N  零至多个</text>
+<text x="1720" y="115" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="end">连线两端标示实体数量 · PK 表示主键 · 仅列主要属性</text>
+<polyline points="232,390 232,284" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="242" y="381" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="242" y="306" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..N</text>
+<rect x="207" y="323" width="50" height="28" rx="0" fill="#F6F7F4" stroke="none"/>
+<text x="232" y="344" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">制定</text>
+<polyline points="232,524 232,630" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="242" y="546" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="242" y="621" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..N</text>
+<rect x="207" y="563" width="50" height="28" rx="0" fill="#F6F7F4" stroke="none"/>
+<text x="232" y="584" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">提供</text>
+<polyline points="400,457 504,457" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="408" y="448" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="496" y="448" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">0..N</text>
+<text x="452" y="476" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">分类</text>
+<polyline points="400,217 892,217 892,416 944,416" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="408" y="208" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="936" y="407" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">0..N</text>
+<rect x="621" y="203" width="50" height="28" rx="0" fill="#F6F7F4" stroke="none"/>
+<text x="646" y="224" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">计费</text>
+<polyline points="1384,217 1280,217" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="1376" y="208" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">1</text>
+<text x="1288" y="208" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..N</text>
+<text x="1332" y="236" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">包含</text>
+<polyline points="1112,284 1112,390" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="1122" y="306" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="1122" y="381" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..N</text>
+<rect x="1087" y="323" width="50" height="28" rx="0" fill="#F6F7F4" stroke="none"/>
+<text x="1112" y="344" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">分配</text>
+<polyline points="840,457 944,457" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="848" y="448" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="936" y="448" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">0..N</text>
+<text x="892" y="476" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">停放</text>
+<polyline points="672,524 672,630" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="682" y="546" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="682" y="621" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..N</text>
+<rect x="647" y="563" width="50" height="28" rx="0" fill="#F6F7F4" stroke="none"/>
+<text x="672" y="584" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">绑定</text>
+<polyline points="840,656 892,656 892,508 944,508" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="848" y="647" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..1</text>
+<text x="936" y="499" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">0..N</text>
+<rect x="867" y="568" width="50" height="28" rx="0" fill="#F6F7F4" stroke="none"/>
+<text x="892" y="589" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">减免</text>
+<polyline points="840,697 944,697" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="848" y="688" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="936" y="688" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">0..N</text>
+<text x="892" y="716" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">办理</text>
+<polyline points="232,764 232,819 1112,819 1112,764" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="242" y="786" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="1122" y="786" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..N</text>
+<rect x="647" y="805" width="50" height="28" rx="0" fill="#F6F7F4" stroke="none"/>
+<text x="672" y="826" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">选用</text>
+<polyline points="1280,457 1384,457" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="1288" y="448" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..1</text>
+<text x="1376" y="448" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">0..1</text>
+<text x="1332" y="476" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">收款</text>
+<polyline points="1280,697 1552,697 1552,524" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="1288" y="688" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..1</text>
+<text x="1562" y="546" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..1</text>
+<rect x="1391" y="683" width="50" height="28" rx="0" fill="#F6F7F4" stroke="none"/>
+<text x="1416" y="704" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">收款</text>
+<polyline points="400,973 504,973" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="408" y="964" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="496" y="964" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">0..N</text>
+<text x="452" y="992" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">授权</text>
+<polyline points="840,973 944,973" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="848" y="964" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="936" y="964" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">0..N</text>
+<text x="892" y="992" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">记录</text>
+<rect x="64" y="150" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="82" y="186" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">收费规则</text>
+<text x="382" y="185" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">ChargingRule</text>
+<rect x="82" y="201" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="82" y="232" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  rule_id</text>
+<text x="82" y="263" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">免费时长、起步价、周期上限</text>
+<rect x="944" y="150" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="962" y="186" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">车位</text>
+<text x="1262" y="185" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">Space</text>
+<rect x="962" y="201" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="962" y="232" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  space_id</text>
+<text x="962" y="263" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">车位编号、服务状态</text>
+<rect x="1384" y="150" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="1402" y="186" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">停车区域</text>
+<text x="1702" y="185" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">ParkingArea</text>
+<rect x="1402" y="201" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="1402" y="232" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  area_id</text>
+<text x="1402" y="263" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">区域编号、区域名称</text>
+<rect x="64" y="390" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="82" y="426" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">车辆类型</text>
+<text x="382" y="425" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">VehicleType</text>
+<rect x="82" y="441" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="82" y="472" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  type_id</text>
+<text x="82" y="503" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">类型名称</text>
+<rect x="504" y="390" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="522" y="426" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">车辆</text>
+<text x="822" y="425" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">Vehicle</text>
+<rect x="522" y="441" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="522" y="472" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  vehicle_id</text>
+<text x="522" y="503" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">车牌号码</text>
+<rect x="944" y="390" width="336" height="134" rx="12" fill="#123D46" stroke="#BECBCB"/>
+<text x="962" y="426" fill="white" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">停车记录</text>
+<text x="1262" y="425" fill="#D3EEE8" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">ParkingRecord</text>
+<rect x="962" y="441" width="300" height="1" rx="0" fill="#65908D" stroke="none"/>
+<text x="962" y="472" fill="white" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  record_id</text>
+<text x="962" y="503" fill="#D3EEE8" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">入场时间、出场时间、应收金额</text>
+<rect x="1384" y="390" width="336" height="134" rx="12" fill="#006958" stroke="#BECBCB"/>
+<text x="1402" y="426" fill="white" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">收款流水</text>
+<text x="1702" y="425" fill="#D3EEE8" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">Payment</text>
+<rect x="1402" y="441" width="300" height="1" rx="0" fill="#65908D" stroke="none"/>
+<text x="1402" y="472" fill="white" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  payment_id</text>
+<text x="1402" y="503" fill="#D3EEE8" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">金额、收款渠道、收款时间</text>
+<rect x="64" y="630" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="82" y="666" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">月卡套餐</text>
+<text x="382" y="665" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">CardPackage</text>
+<rect x="82" y="681" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="82" y="712" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  package_id</text>
+<text x="82" y="743" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">套餐名称、期限、价格</text>
+<rect x="504" y="630" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="522" y="666" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">月卡</text>
+<text x="822" y="665" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">MonthlyCard</text>
+<rect x="522" y="681" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="522" y="712" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  card_id</text>
+<text x="522" y="743" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">绑定车辆、停用时间</text>
+<rect x="944" y="630" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="962" y="666" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">月卡有效期</text>
+<text x="1262" y="665" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">CardTerm</text>
+<rect x="962" y="681" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="962" y="712" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  term_id</text>
+<text x="962" y="743" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">生效时间、到期时间</text>
+<rect x="64" y="906" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="82" y="942" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">角色</text>
+<text x="382" y="941" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">Role</text>
+<rect x="82" y="957" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="82" y="988" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  role_id</text>
+<text x="82" y="1019" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">角色名称</text>
+<rect x="504" y="906" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="522" y="942" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">系统用户</text>
+<text x="822" y="941" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">SysUser</text>
+<rect x="522" y="957" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="522" y="988" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  user_id</text>
+<text x="522" y="1019" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">登录名、账号状态</text>
+<rect x="944" y="906" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="962" y="942" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">操作日志</text>
+<text x="1262" y="941" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">OperationLog</text>
+<rect x="962" y="957" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="962" y="988" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  log_id</text>
+<text x="962" y="1019" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">操作内容、操作时间</text>
+<text x="1400" y="762" fill="#006958" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="21" text-anchor="start">收款来源二选一</text>
+<text x="1400" y="798" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="20" text-anchor="start">每笔款项仅收取停车费</text>
+<text x="1400" y="828" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="20" text-anchor="start">或月卡办理费。</text>
+<rect x="64" y="855" width="1656" height="1" rx="0" fill="#CAD4D4" stroke="none"/>
+<text x="64" y="888" fill="#006958" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="22" text-anchor="start">账号权限与业务经办</text>
+<text x="1400" y="938" fill="#006958" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="21" text-anchor="start">月卡归属校验</text>
+<text x="1400" y="976" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="20" text-anchor="start">停车记录引用月卡时，</text>
+<text x="1400" y="1006" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="20" text-anchor="start">车辆与月卡必须同时匹配。</text>
+<text x="64" y="1101" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="23" text-anchor="start">经办人外键</text>
+<text x="235" y="1101" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">以下字段均引用系统用户的 user_id。每位用户可经办多条记录。</text>
+<rect x="64" y="1123" width="536" height="1" rx="0" fill="#CAD4D4" stroke="none"/>
+<text x="64" y="1158" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="19" text-anchor="start">入场</text>
+<text x="158" y="1158" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="500" font-size="18" text-anchor="start">ParkingRecord.entered_by</text>
+<text x="594" y="1158" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="700" font-size="18" text-anchor="end">1</text>
+<rect x="632" y="1123" width="536" height="1" rx="0" fill="#CAD4D4" stroke="none"/>
+<text x="632" y="1158" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="19" text-anchor="start">出场</text>
+<text x="726" y="1158" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="500" font-size="18" text-anchor="start">ParkingRecord.exited_by</text>
+<text x="1162" y="1158" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="700" font-size="18" text-anchor="end">0..1</text>
+<rect x="1200" y="1123" width="536" height="1" rx="0" fill="#CAD4D4" stroke="none"/>
+<text x="1200" y="1158" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="19" text-anchor="start">收款</text>
+<text x="1294" y="1158" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="500" font-size="18" text-anchor="start">Payment.collected_by</text>
+<text x="1730" y="1158" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="700" font-size="18" text-anchor="end">1</text>
+<rect x="64" y="1198" width="536" height="1" rx="0" fill="#CAD4D4" stroke="none"/>
+<text x="64" y="1233" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="19" text-anchor="start">发布费率</text>
+<text x="158" y="1233" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="500" font-size="18" text-anchor="start">ChargingRule.published_by</text>
+<text x="594" y="1233" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="700" font-size="18" text-anchor="end">1</text>
+<rect x="632" y="1198" width="536" height="1" rx="0" fill="#CAD4D4" stroke="none"/>
+<text x="632" y="1233" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="19" text-anchor="start">办理月卡</text>
+<text x="726" y="1233" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="500" font-size="18" text-anchor="start">CardTerm.handled_by</text>
+<text x="1162" y="1233" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="700" font-size="18" text-anchor="end">1</text>
+<rect x="1200" y="1198" width="536" height="1" rx="0" fill="#CAD4D4" stroke="none"/>
+<text x="1200" y="1233" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="19" text-anchor="start">停用月卡</text>
+<text x="1294" y="1233" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="500" font-size="18" text-anchor="start">MonthlyCard.disabled_by</text>
+<text x="1730" y="1233" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="700" font-size="18" text-anchor="end">0..1</text>
+</svg>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">02　/　关系模型</p><h2 class="title">从场地到收款，每张表各管一类事实</h2>
+  <div class="body">
+    <table class="compact"><thead><tr><th>业务</th><th>数据表</th><th>设计依据</th></tr></thead><tbody>
+      <tr><td>场地</td><td>ParkingArea、Space</td><td>区域内车位编号唯一。</td></tr>
+      <tr><td>车辆</td><td>VehicleType、Vehicle</td><td>同一车牌只保留一份车辆档案。</td></tr>
+      <tr><td>临停</td><td>ParkingRecord、ChargingRule</td><td>每次停车固定引用一个入场费率版本。</td></tr>
+      <tr><td>月卡</td><td>MonthlyCard、CardPackage、CardTerm</td><td>开卡、续费各自保留权益时段和套餐版本。</td></tr>
+      <tr><td>实收</td><td>Payment</td><td>每个业务来源最多有一笔成功收款。</td></tr>
+      <tr><td>经办</td><td>Role、SysUser、OperationLog</td><td>账号关联岗位，日志记录操作人和对象。</td></tr>
+    </tbody></table>
+    <p class="note">字段字典列出 77 个字段的类型、可空性和外键。月卡与车辆的复合外键能阻止借用其他车辆的月卡。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">02　/　关系模型</p><h2 class="title">数据库用主键、外键和时间约束核对记录</h2>
+  <div class="body">
+    <table><thead><tr><th>停车记录核心字段</th><th>字段类型</th><th>约束</th></tr></thead><tbody>
+      <tr><td>record_id</td><td>int</td><td>主键，唯一标识一次停车。</td></tr>
+      <tr><td>vehicle_id</td><td>int</td><td>必填，引用车辆表中的车辆标识。</td></tr>
+      <tr><td>space_id</td><td>int</td><td>必填，引用车位表中的车位标识。</td></tr>
+      <tr><td>entered_at</td><td>datetime2(0)</td><td>必填，记录入场时刻。</td></tr>
+      <tr><td>exited_at</td><td>datetime2(0)</td><td>在场时留空，出场时不得早于入场时刻。</td></tr>
+    </tbody></table>
+    <p class="note">出场时还要写入经办人、原价和应收金额。金额采用 decimal(12,2)，精确到分。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">02　/　关系模型</p><h2 class="title">两个唯一索引分别约束车辆和车位</h2>
+  <div class="body">
+    <pre class="code">CREATE UNIQUE INDEX UX_Parking_Vehicle
+    ON dbo.[ParkingRecord](vehicle_id) WHERE exited_at IS NULL;
+CREATE UNIQUE INDEX UX_Parking_Space
+    ON dbo.[ParkingRecord](space_id) WHERE exited_at IS NULL;</pre><div class="cols">
+      <article class="point"><span class="idx">vehicle_id</span><h3>同车不能占两位</h3><p>同一辆车换一个车位再次登记，车辆索引会拒绝写入。</p></article>
+      <article class="point"><span class="idx">space_id</span><h3>同位不能停两车</h3><p>两辆车同时登记同一车位，只允许其中一辆成功。</p></article>
+    </div>
+    <p class="note">索引只覆盖出场时间为空的记录。车辆离场后，可以再次使用原车位。</p>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <span class="sec-num">03</span><div class="body"><p class="kicker">CH.03　/　PRICING</p>
+    <h2 class="title">停车 48 小时为什么收 52 元？</h2><p class="sub">只有第一次入场判断免费门槛，次日继续按小时收费</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">03　/　临停计费　　边界算例</p><h2 class="title">超出免费门槛后，首小时从入场算起</h2>
+  <div class="body">
+    <table class="money"><thead><tr><th>停车时长</th><th>应收金额</th><th>计费依据</th></tr></thead><tbody>
+      <tr><td>20 分钟</td><td>0 元</td><td>免费时间含第 20 分钟。</td></tr>
+      <tr><td>20 分钟 1 秒</td><td>5 元</td><td>从入场起按首小时计费。</td></tr>
+      <tr><td>1 小时</td><td>5 元</td><td>刚好满一小时，不收续费。</td></tr>
+      <tr><td>1 小时 1 秒</td><td>6 元</td><td>进入下一小时，加收 1 元。</td></tr>
+      <tr><td>2 小时 1 秒</td><td>7 元</td><td>超过首小时的部分共计两个续费单位。</td></tr>
+    </tbody></table>
+    <p class="note">以上为小型临时车的实训费率。其他车型需要单独配置生效规则。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">03　/　临停计费　　累计金额</p><h2 class="title">第二天起只按续费单价计算</h2>
+  <div class="body">
+    <div class="charges"><div class="track"><b>24 小时</b><i style="--score:36.8421%"></i><strong>28 元</strong></div><div class="track"><b>24 小时 1 秒</b><i style="--score:38.1579%"></i><strong>29 元</strong></div><div class="track"><b>48 小时</b><i style="--score:68.4211%"></i><strong>52 元</strong></div><div class="track"><b>72 小时</b><i style="--score:100.0000%"></i><strong>76 元</strong></div></div>
+    <p class="note">从入场起，每连续 24 小时封顶 28 元。首个周期收 5 元起步价和 23 元续费，以后每满一天增加 24 元。跨零点不重置。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">03　/　临停计费　　fn_CalculateParkingFee</p><h2 class="title">计费函数分别计算首周期、整周期和尾段</h2>
+  <div class="body">
+    <pre class="code">DECLARE @first_cost decimal(32,2) = @start_fee + ((@extra + @step - 1) / @step) * @unit_fee;
+DECLARE @full_cost decimal(32,2) = ((@period + @step - 1) / @step) * @unit_fee;
+DECLARE @tail_cost decimal(32,2) = ((@remaining % @period + @step - 1) / @step) * @unit_fee;
+DECLARE @full_capped decimal(12,2) = CASE WHEN @full_cost &gt; @cap THEN @cap ELSE @full_cost END;
+RETURN TRY_CONVERT(decimal(12,2),
+    CASE WHEN @first_cost &gt; @cap THEN @cap ELSE @first_cost END
+    + (@remaining / @period) * @full_capped
+    + CASE WHEN @tail_cost &gt; @cap THEN @cap ELSE @tail_cost END);</pre>
+    <p class="note">单次停车超过 20 分钟后，从入场起算首小时 5 元。其后每开始一小时加 1 元，各周期分别封顶后求和。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">03　/　临停计费　　月卡到期算例</p><h2 class="title">月卡只减免有效期内的停车时间</h2>
+  <div class="body">
+    <div class="flow">
+      <article class="step"><span class="idx">01</span><h3>核对入场资格</h3><p>入场时核对车辆与月卡。开始时刻包含在有效期内，到期时刻即失效。</p></article>
+      <article class="step"><span class="idx">02</span><h3>扣除覆盖时段</h3><p>从整段停车时间中扣除有效权益覆盖的时间，合并其余时长。</p></article>
+      <article class="step"><span class="idx">03</span><h3>重新核算应收</h3><p>对剩余时长只判断一次免费门槛。记录中同时保留原价和应收金额。</p></article>
+    </div>
+    <p class="note">小型车入场时月卡有效，离场时已过期 20 分钟，应收 0 元。若过期 20 分钟 1 秒，应收 5 元。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">03　/　临停计费</p><h2 class="title">报价所需的时间与权益来自同一组函数</h2>
+  <div class="body">
+    <table class=""><thead><tr><th>SQL 函数</th><th>输入</th><th>输出与用途</th></tr></thead><tbody>
+      <tr><td>fn_LocalNow</td><td>数据库时钟</td><td>返回郑州本地时间，截断到秒。</td></tr>
+      <tr><td>fn_IsMonthlyCardValid</td><td>月卡编号、判断时刻</td><td>核对有效时段和停用时刻，返回是否有效。</td></tr>
+      <tr><td>fn_CalculateParkingFee</td><td>规则编号、起止时刻</td><td>按锁定费率计算临停金额。</td></tr>
+      <tr><td>fn_ParkingQuote</td><td>停车记录编号、报价时刻</td><td>根据停车记录和月卡，返回原价与应收金额。</td></tr>
+    </tbody></table>
+    <p class="note">计费函数遇到时间倒序或无效规则时返回 NULL。结算时必须区分无效结果和实际免费。</p>
+  </div>
+</section>
+
+<section class="slide chapter dark">
+  <span class="sec-num">04</span><div class="body"><p class="kicker">CH.04　/　SQL SERVER</p>
+    <h2 class="title">值班员的每次操作会改动哪些表？</h2><p class="sub">视图提供查询结果，存储过程把相关写入放在同一事务中</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">04　/　数据库操作</p><h2 class="title">五个视图回答值班和对账问题</h2>
+  <div class="body">
+    <table class=""><thead><tr><th>视图</th><th>查询对象</th><th>关键结果</th></tr></thead><tbody>
+      <tr><td>v_SpaceStatus</td><td>每个车位</td><td>区域是否启用、车位状态、是否占用和可分配。</td></tr>
+      <tr><td>v_CurrentParking</td><td>在场车辆</td><td>按车牌查车位、入场时间和费率版本。</td></tr>
+      <tr><td>v_AreaUsage</td><td>各区域</td><td>开放、占用和可用车位数，以及使用率。</td></tr>
+      <tr><td>v_ActiveMonthlyCard</td><td>当前有效月卡</td><td>截至查询时刻覆盖车辆的权益期和套餐。</td></tr>
+      <tr><td>v_DailyRevenue</td><td>每日实收</td><td>停车费、月卡费、总收入和收款笔数。</td></tr>
+    </tbody></table>
+    <p class="note">区域使用率按已占用的开放车位数除以开放车位总数计算。没有开放车位时返回空值。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">04　/　数据库操作　　v_SpaceStatus</p><h2 class="title">空车位也要出现在查询结果中</h2>
+  <div class="body">
+    <pre class="code">CREATE OR ALTER VIEW dbo.v_SpaceStatus AS
+SELECT a.area_id, a.area_code, a.area_name, a.is_enabled AS area_enabled,
+       s.space_id, s.code, s.space_type, s.service_state, p.record_id,
+       CONVERT(bit, CASE WHEN p.record_id IS NULL THEN 0 ELSE 1 END) AS occupied,
+       CONVERT(bit, CASE WHEN a.is_enabled = 1 AND s.service_state = 'OPEN'
+                          AND p.record_id IS NULL THEN 1 ELSE 0 END) AS is_available
+FROM dbo.Space AS s
+JOIN dbo.ParkingArea AS a ON a.area_id = s.area_id
+LEFT JOIN dbo.ParkingRecord AS p ON p.space_id = s.space_id AND p.exited_at IS NULL;</pre>
+    <p class="note">左连接保留没有在场记录的车位。区域已启用、车位处于开放状态且无人占用时，才允许分配。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">04　/　数据库操作</p><h2 class="title">入场时锁定费率，出场时复核金额</h2>
+  <div class="body">
+    <div class="cols">
+      <article class="point"><span class="idx">usp_VehicleEntry</span><h3>先确认车位可用</h3><p>核对车牌、车型和车位，排除重复入场。新记录绑定入场时生效的费率和适用月卡。</p></article>
+      <article class="point"><span class="idx">usp_VehicleExit</span><h3>再核对报价和收款</h3><p>提交时重新计算应收。金额不一致则保留在场记录，确认金额后再提交。</p></article>
+    </div>
+    <p class="note">临停车费在入场后调整时，已在场车辆沿用入场时的版本。下次停车采用当时生效的版本。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">04　/　数据库操作　　usp_VehicleExit</p><h2 class="title">结算成功后，出场和收款同时生效</h2>
+  <div class="body">
+    <pre class="code">UPDATE dbo.ParkingRecord SET exited_at = @now, exited_by = @operator_id,
+    gross_fee = @gross, amount_due = @due WHERE record_id = @record_id AND exited_at IS NULL;
+IF @due &gt; 0
+    INSERT dbo.Payment(record_id, amount, channel, paid_at, collected_by)
+    VALUES (@record_id,@due,@channel,@now,@operator_id);</pre>
+    <p class="note">出场过程先核对金额和渠道。正额结算才写收款流水，免费出场只更新停车记录并登记操作日志。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">04　/　数据库操作　　重复提交测试</p><h2 class="title">停车 90 分钟，重复结算也只收 6 元</h2>
+  <div class="body">
+    <pre class="code">EXEC dbo.usp_VehicleExit @record,@user,6,'CASH';
+DECLARE @exit datetime2(0) =
+    (SELECT exited_at FROM dbo.ParkingRecord WHERE record_id = @record);
+EXEC dbo.usp_VehicleExit @record,@user,6,'CASH';</pre><div class="cols">
+      <article class="point"><span class="idx">01　/　预期</span><h3>核对时间</h3><p>再次执行后，首次出场时间保持不变。</p></article>
+      <article class="point"><span class="idx">02　/　预期</span><h3>核对金额</h3><p>测试库只有一条 6 元的停车收款记录。</p></article>
+      <article class="point"><span class="idx">03　/　预期</span><h3>核对车位</h3><p>车辆从在场视图消失，原车位恢复可用。</p></article>
+    </div>
+    <p class="note">这是测试脚本中针对小型临时车的重试用例，目标环境运行结果待核验。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">04　/　数据库操作</p><h2 class="title">每次续费都为原卡追加一段权益</h2>
+  <div class="body">
+    <table class=""><thead><tr><th>存储过程</th><th>调用条件</th><th>结果</th></tr></thead><tbody>
+      <tr><td>usp_IssueMonthlyCard</td><td>车辆尚无未停用月卡</td><td>建立月卡，写入首期权益。</td></tr>
+      <tr><td>usp_RenewMonthlyCard</td><td>提交核价时的最后一期编号</td><td>核对最新一期，避免重复续费。</td></tr>
+      <tr><td>usp_WriteCardTerm</td><td>开卡和续费在内部共用</td><td>同时写入权益、收款和操作日志。</td></tr>
+      <tr><td>usp_DisableMonthlyCard</td><td>仅允许已启用的管理员办理</td><td>记录停用时间和经办人，保留旧流水。</td></tr>
+    </tbody></table>
+    <p class="note">套餐须适用该车型且仍在售。收款金额与套餐价格不同，存储过程拒绝办理。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">04　/　数据库操作　　usp_WriteCardTerm</p><h2 class="title">未过期的月卡从原到期时刻顺延</h2>
+  <div class="body">
+    <pre class="code">SET @now = dbo.fn_LocalNow();
+IF @start IS NULL OR @start &lt; @now SET @start = @now;
+SET @end_at = DATEADD(month, @months, @start);
+INSERT dbo.CardTerm(card_id, package_id, term_kind, valid_from, valid_until, handled_by)
+VALUES (@card_id, @package_id, @kind, @start, @end_at, @operator_id);
+SET @term_id = SCOPE_IDENTITY();
+INSERT dbo.Payment(term_id, amount, channel, paid_at, collected_by)
+VALUES (@term_id, @price, @channel, @now, @operator_id);
+SET @payment_id = SCOPE_IDENTITY();</pre>
+    <p class="note">过期后续费从办理时刻起算。收款流水引用权益编号，可以按期追查每次办理的金额。</p>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <span class="sec-num">05</span><div class="body"><p class="kicker">CH.05　/　APPLICATION</p>
+    <h2 class="title">一次登记如何从网页写入数据库？</h2><p class="sub">浏览器收集输入，服务端校验身份，数据库复核业务条件</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">05　/　程序设计　　接口草案</p><h2 class="title">四个核心接口串起一次停车</h2>
+  <div class="body">
+    <table><thead><tr><th>操作</th><th>请求</th><th>输入</th><th>返回内容</th></tr></thead><tbody>
+      <tr><td>查看车位</td><td>GET /spaces</td><td>无</td><td>所属区域、车位编号与状态</td></tr>
+      <tr><td>登记入场</td><td>POST /entries</td><td>车牌、车位、建档车型</td><td>记录标识与入场时间</td></tr>
+      <tr><td>出场结算</td><td>POST /records/{record_id}/exit</td><td>记录标识、收款确认或免费依据</td><td>出场时间与结算结果</td></tr>
+      <tr><td>历史查询</td><td>GET /records</td><td>车牌</td><td>停车记录列表</td></tr>
+    </tbody></table>
+    <p class="note">收款时用同一事务更新出场记录并登记流水，任一步失败都回滚。免费出场只记录结算依据，不增加收入。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">05　/　程序设计</p><h2 class="title">登记后没有收到响应，先查记录再重试</h2>
+  <div class="body">
+    <p class="quote">连接中断时，数据库可能已经保存了这次入场。</p>
+    <div class="cols">
+      <article class="point"><span class="idx">01　保留输入</span><h3>提示结果待核实</h3><p>网页保留车牌和车位，避免值班员反复提交。</p></article>
+      <article class="point"><span class="idx">02　恢复连接</span><h3>重新查询在场车辆</h3><p>核对车牌和车位，检查是否已有对应记录。</p></article>
+      <article class="point"><span class="idx">03　核对结果</span><h3>决定是否再登记</h3><p>已有记录时直接显示。确认未写入且车位仍启用、空闲时，允许重试。</p></article>
+    </div>
+    <p class="note">若已线下收款，先按停车记录核对流水。数据库回滚不会把收走的现金退回给车主。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">05　/　程序设计</p><h2 class="title">核对日收入要看实收时间和流水来源</h2>
+  <div class="body">
+    <div class="cols">
+      <article class="point"><span class="idx">01　/　临停</span><h3>按停车记录核对</h3><p>停车原价减去月卡减免得到应收金额。免费出场没有收款流水。</p></article>
+      <article class="point"><span class="idx">02　/　月卡</span><h3>按权益期核对</h3><p>新办和续费使用不同的办理记录，每次实收只计入一次。</p></article>
+      <article class="point"><span class="idx">03　/　汇总</span><h3>按收款日期归集</h3><p>跨夜停车在出场收款当天计入收入。月卡消费当天不再计入购卡收入。</p></article>
+    </div>
+    <p class="note">每笔收款必须且只能关联一个来源。两类来源各有唯一索引，阻止重复记账。</p>
+  </div>
+</section>
+
+<section class="slide chapter dark">
+  <span class="sec-num">06</span><div class="body"><p class="kicker">CH.06　/　VERIFICATION</p>
+    <h2 class="title">怎样验证一笔停车费？</h2><p class="sub">按真实运行环境复查计费边界和异常路径，并留存本人负责的代码与测试证据</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">06　/　验收与提交</p><h2 class="title">在 Windows 专用空库中验证数据库</h2>
+  <div class="body">
+    <div class="flow">
+      <article class="step"><span class="idx">01</span><h3>准备空库</h3><p>在 SQL Server 2025 建立专用空白测试库，检查 Windows 账号权限。</p></article>
+      <article class="step"><span class="idx">02</span><h3>执行脚本</h3><p>安装 sqlcmd，通过 Windows 集成认证运行“验收数据库.cmd”。</p></article>
+      <article class="step"><span class="idx">03</span><h3>核对结果</h3><p>检查建表、函数、视图和存储过程的安装结果，逐项核对测试输出。</p></article>
+      <article class="step"><span class="idx">04</span><h3>补测并发</h3><p>从两个会话同时申请同一车位，核对最终在场记录和收款流水。</p></article>
+    </div>
+    <p class="note">课程目标提到 SQL Server 2012。本项目使用 SQL Server 2025，提交前需确认机房版本和数据库还原条件。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">06　/　验收与提交</p><h2 class="title">验收要覆盖重复操作、并发冲突和断线</h2>
+  <div class="body">
+    <table><thead><tr><th>测试场景</th><th>操作</th><th>预期结果</th></tr></thead><tbody>
+      <tr><td>正常进出</td><td>入场、出场后再入场</td><td>旧记录完整，新记录显示在场。</td></tr>
+      <tr><td>重复操作</td><td>对同一条记录再次结算</td><td>首次出场时间不变，收款流水不重复。</td></tr>
+      <tr><td>并发冲突</td><td>两辆车同时申请同一空位</td><td>仅一辆车登记成功，另一辆收到冲突提示。</td></tr>
+      <tr><td>非法时间</td><td>尝试写入早于入场的出场时间</td><td>数据库拒绝写入，原记录保持不变。</td></tr>
+      <tr><td>断线恢复</td><td>中断测试库连接后再恢复</td><td>页面先提示故障，恢复后可重新查询。</td></tr>
+    </tbody></table>
+    <p class="note">另需核对免费时限、整点进位和月卡有效期，并比对收款流水、统计结果与操作日志。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">06　/　验收与提交</p><h2 class="title">程序设计占 40 分，需展示关键代码</h2>
+  <div class="body">
+    <div>
+      <div class="track"><b>系统设计</b><strong>30 分</strong><i style="--score:30%"></i><p>需求分析、总体设计与功能模块图</p></div>
+      <div class="track"><b>程序设计</b><strong>40 分</strong><i style="--score:40%"></i><p>开发与运行环境、模块协作和关键代码</p></div>
+      <div class="track"><b>数据库设计</b><strong>30 分</strong><i style="--score:30%"></i><p>E-R 图、逻辑结构、表定义和完整性约束</p></div>
+    </div>
+    <p class="note">课程规定总评由系统开发成绩与实训报告成绩相加。报告中还需说明视图与存储过程的结构和定义。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">06　/　验收与提交</p><h2 class="title">每人手写一份报告，每组提交一套程序和数据库</h2>
+  <div class="body">
+    <div class="cols">
+      <article class="card"><span class="idx">个人　/　六章手写报告</span><h3>说明自己完成的设计与程序</h3><p>写明实训目的、总体设计和数据库设计，手绘 E-R 图。在详细设计与主要程序清单中说明本人负责的代码，最后记录实训心得。</p></article>
+      <article class="card"><span class="idx">小组　/　一个文件夹</span><h3>移交完整源码与数据库</h3><p>文件夹按“班级+第几组+成员姓名”命名。程序代码不少于 300 行，提交前应完成调试，并在目标电脑复测。</p></article>
+    </div>
+    <p class="note">实训最后一天上午提交。成员需独立完成各自的设计和编程任务，设计内容不能完全相同。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">06　/　验收与提交</p><h2 class="title">个人报告按六章呈现自己的设计与验证</h2>
+  <div class="body">
+    <table class="compact"><thead><tr><th>章节</th><th>核心问题</th><th>手写材料</th></tr></thead><tbody>
+      <tr><td>一　实训目的</td><td>希望掌握什么？</td><td>结合自己的分工说明要解决的数据库问题。</td></tr>
+      <tr><td>二　系统总体设计</td><td>谁需要哪些功能？</td><td>需求、模块图、开发及运行环境。</td></tr>
+      <tr><td>三　系统数据库设计</td><td>实体如何联系？</td><td>手绘 E-R 图，说明表、约束、视图与存储过程。</td></tr>
+      <tr><td>四　系统详细设计</td><td>模块怎样配合？</td><td>从本人负责的操作追踪到关键代码。</td></tr>
+      <tr><td>五　主要程序清单</td><td>程序在哪里实现？</td><td>标出源文件和入口，摘录关键程序。</td></tr>
+      <tr><td>六　总结与心得</td><td>调试时学到了什么？</td><td>记录实际遇到的问题、修复过程和复测结果。</td></tr>
+    </tbody></table>
+    <p class="note">每位成员应独立完成相关设计和程序，报告中的运行结果须有实际记录。</p>
+  </div>
+</section>
+
+<section class="slide dark">
+  <p class="kicker">SUMMARY</p><h2 class="title">停车费能追溯到具体车位和入场时刻</h2>
+  <div class="body">
+    <div class="cols">
+      <article class="point"><span class="idx">01　/　车位</span><h3>查清占用</h3><p>每次在场记录分别约束车辆和车位，出场后可以重新分配。</p></article>
+      <article class="point"><span class="idx">02　/　费用</span><h3>还原计算</h3><p>按入场费率复算停车时长，核对月卡有效期和实际收款。</p></article>
+      <article class="point"><span class="idx">03　/　验证</span><h3>在目标机复测</h3><p>下一步在 Windows 执行 SQL 脚本，完成网页和服务端开发后再联调。</p></article>
+    </div>
+  </div>
+</section>
+</main></div>
+<div class="progress"></div>
+<div class="hot"><button id="edit">编辑</button></div>
+<nav class="nav" aria-label="翻页"><button id="prev" aria-label="上一页">‹</button> <button id="next" aria-label="下一页">›</button></nav>
+<div class="notice" role="status" hidden>浏览器未允许全屏，请使用浏览器菜单切换全屏。</div>
+<button class="save" hidden>保存并导出</button>
+<div class="overview" hidden>
+<header><b>目录</b><label>画幅 <select id="ratio"><option value="auto">自动</option><option>16:9</option><option>16:10</option><option>4:3</option></select></label><button id="close">关闭（O）</button></header>
+<div class="grid"></div>
+</div>
+<script>
+const DEFAULTS = {
+  ratios:{'16:9':[1280,720], '16:10':[1280,800], '4:3':[1024,768]}, ratio:'auto',
+  timing:{fade:340, progress:500, drift:24000, first:140, min:260, max:350, total:400, lane:.8,
+    intro:[40,60,160,220], rise:820, count:900, hide:1700, cascade:9, cap:420},
+  animation:true, easing:'cubic-bezier(.28,.75,.28,1)', lift:'1.25rem', swipe:48, editor:true,
+  intro:'.kicker,.title,.sub,.foot', collect:'.code,.map svg,.branch,.card,.step,.stat,.point,.track,.note,.quote,.relation b,tbody tr',
+  editable:'.code,.kicker,.title,.sub,.idx,h3,p,td,th,.stat b,.stat span,.relation b,.track b,.track strong'
+};
+const cfg = {...DEFAULTS,...window.DECK_CONFIG};
+window.DECK_CONFIG = cfg;
+const $ = (s,root=document) => root.querySelector(s);
+const all = (s,root=document) => Array.from(root.querySelectorAll(s));
+const slides=all('.slide'), t=cfg.timing, root=document.documentElement;
+const params=new URLSearchParams(location.search), audit=params.has('audit');
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+const overview=$('.overview'), ratio=$('#ratio'), deck=$('.deck');
+const pad=n=>String(n).padStart(2,'0');
+const savedKey='parking-deck:'+location.pathname;
+const source=root.cloneNode(true);
+const fields=all(cfg.editable,deck);
+try {
+  const saved=JSON.parse(localStorage.getItem(savedKey));
+  if(saved?.length===fields.length) fields.forEach((el,i)=>{
+    el.textContent=saved[i];
+    if(el.hasAttribute('data-value'))el.dataset.value=saved[i];
+  });
+} catch {}
+let current=0, editing=false, hideTimer, finger;
+for(const key of ['fade','drift','progress']) root.style.setProperty('--'+key,t[key]+'ms');
+root.style.setProperty('--lift',cfg.lift);
+$('.hot').hidden=!cfg.editor;
+const pageStyle=document.createElement('style');
+document.head.append(pageStyle);
+function layout(){
+  const [w,h]=cfg.ratios[ratio.value]||cfg.ratios['16:9'];
+  root.style.setProperty('--pw',w+'px');
+  root.style.setProperty('--ph',h+'px');
+  root.style.setProperty('--ratio',w/h);
+  pageStyle.textContent='@page{size:'+w+'px '+h+'px;margin:0}';
+  deck.removeAttribute('style');
+  if(!audit && ratio.value!=='auto'){
+    deck.style.width='min(100vw,'+100*w/h+'dvh)';
+    deck.style.height='min(100dvh,'+100*h/w+'vw)';
+  }
+}
+ratio.value=params.get('audit')||params.get('ratio')||cfg.ratio;
+if(!ratio.value) ratio.value='16:9';
+ratio.onchange=layout;
+layout();
+const plans=slides.map((s,i)=>{
+  const foot=document.createElement('footer');
+  foot.className='foot';
+  foot.innerHTML='<span>停车场管理系统　/　数据库系统原理</span><span class="pg">'+pad(i+1)+' / '+pad(slides.length)+'</span>';
+  s.append(foot);
+  const items=all(cfg.collect,s);
+  const step=Number(s.dataset.auto)||Math.min(t.max,Math.max(t.min,Math.round(t.total/items.length)));
+  let delay=t.first;
+  return items.map(el=>{
+    el.classList.add('frag');
+    const entry={el,delay};
+    delay+=Math.round(step*(el.parentElement.matches('.cols')?t.lane:1));
+    return entry;
+  });
+});
+function finish(){
+  document.body.classList.add('static');
+  for(const a of deck.getAnimations({subtree:true})) if(a.effect.getTiming().iterations!==Infinity) a.finish();
+  for(const el of all('[data-value]')) el.textContent=el.dataset.value;
+}
+function reveal(el,delay){
+  el.animate([{opacity:0,transform:'translateY('+cfg.lift+') scale(.975)'},{opacity:1,transform:'none'}],
+    {duration:t.rise,delay,easing:cfg.easing,fill:'backwards'});
+  const bar=$('i',el);
+  if(bar) bar.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],
+    {duration:t.rise,delay,fill:'backwards',easing:cfg.easing,pseudoElement:'::before'});
+  const num=$('b[data-value]',el);
+  if(!num||!/^\d{1,5}$/.test(num.dataset.value))return;
+  const clock=el.animate([],{duration:t.count,delay});
+  function tick(){
+    const p=clock.effect.getComputedTiming().progress;
+    if(clock.playState==='finished'||clock.playState==='idle') return;
+    num.textContent=Math.round(Number(num.dataset.value)*(1-(1-(p||0))**3));
+    requestAnimationFrame(tick);
+  }
+  clock.onfinish=()=>num.textContent=num.dataset.value;
+  tick();
+}
+function go(i,play=false){
+  if(i<0||i>=slides.length||editing)return;
+  finish();
+  current=i;
+  const s=slides[i];
+  document.body.classList.toggle('static',!play||motion.matches||!cfg.animation);
+  slides.forEach(el=>{
+    el.classList.toggle('active',el===s);
+    el.inert=el!==s;
+  });
+  $('.progress').style.transform='scaleX('+((i+1)/slides.length)+')';
+  if(location.hash!=='#'+(i+1))history.replaceState(null,'','#'+(i+1));
+  if(play&&cfg.animation&&!motion.matches&&s.dataset.frag!=='none'){
+    cfg.intro.split(',').forEach((sel,j)=>{if($(sel,s))reveal($(sel,s),t.intro[j])});
+    plans[i].forEach(({el,delay})=>reveal(el,delay));
+  }
+}
+function toggle(){
+  if(editing)return;
+  overview.hidden=!overview.hidden;
+  deck.inert=!overview.hidden;
+  if(overview.hidden)return;
+  finish();
+  $('.grid').replaceChildren(...slides.map((s,i)=>{
+    const b=document.createElement('button');
+    b.innerHTML='<span>'+pad(i+1)+'</span>';
+    b.append($('.title',s).textContent);
+    b.style.animationDelay=Math.min(t.cap,t.cascade*i)+'ms';
+    b.onclick=()=>{toggle();go(i)};
+    return b;
+  }));
+}
+function edit(){
+  if(!cfg.editor||!overview.hidden)return;
+  finish();
+  editing=!editing;
+  document.body.classList.toggle('editing',editing);
+  $('.save').hidden=!editing;
+  fields.forEach(el=>editing?el.setAttribute('contenteditable','plaintext-only'):el.removeAttribute('contenteditable'));
+}
+function save(){
+  const copy=source.cloneNode(true);
+  all(cfg.editable,$('.deck',copy)).forEach((el,i)=>{
+    el.textContent=fields[i].textContent;
+    if(el.hasAttribute('data-value'))el.dataset.value=el.textContent;
+  });
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['<!doctype html>\n',copy.outerHTML],{type:'text/html;charset=utf-8'}));
+  a.download='parking.edited.html';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),t.hide);
+}
+async function fullscreen(){
+  try{
+    if(document.fullscreenElement)await document.exitFullscreen();
+    else await root.requestFullscreen();
+  }catch{
+    const notice=$('.notice');
+    notice.hidden=false;
+    setTimeout(()=>notice.hidden=true,t.hide*2);
+  }
+}
+function setup(){
+  const hashIndex=()=>Math.min(slides.length-1,Math.max(0,(parseInt(location.hash.slice(1))||1)-1));
+  go(hashIndex(),!location.hash);
+  window.onhashchange=()=>go(hashIndex());
+  motion.onchange=finish;
+  window.onbeforeprint=finish;
+  deck.oninput=e=>{
+    if(e.target.hasAttribute('data-value'))e.target.dataset.value=e.target.textContent;
+    try{localStorage.setItem(savedKey,JSON.stringify(fields.map(el=>el.textContent)))}catch{}
+  };
+  const forward=()=>go(current+1,true), back=()=>go(current-1);
+  $('#next').onclick=forward;
+  $('#prev').onclick=back;
+  $('#close').onclick=toggle;
+  $('#edit').onclick=edit;
+  $('.save').onclick=save;
+  deck.onclick=e=>{if(!editing&&!e.target.closest('button,a,select'))forward()};
+  deck.ontouchstart=e=>finger=e.touches[0];
+  deck.addEventListener('touchend',e=>{
+    if(!finger||editing)return;
+    const dx=e.changedTouches[0].clientX-finger.clientX;
+    if(Math.abs(dx)>Math.max(cfg.swipe,Math.abs(e.changedTouches[0].clientY-finger.clientY))){
+      e.preventDefault();
+      dx<0?forward():back();
+    }
+  },{passive:false});
+  window.onpointermove=()=>{
+    document.body.classList.add('awake');
+    clearTimeout(hideTimer);
+    hideTimer=setTimeout(()=>document.body.classList.remove('awake'),t.hide);
+  };
+  window.onkeydown=e=>{
+    const k=e.key.toLowerCase();
+    if((e.ctrlKey||e.metaKey)&&k==='s'&&editing){e.preventDefault();save();return}
+    if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+    if(editing){
+      if(k==='escape'||(k==='e'&&!e.target.isContentEditable))edit();
+      return;
+    }
+    if(!overview.hidden){
+      if(['escape','o'].includes(k))toggle();
+      return;
+    }
+    if(['enter',' '].includes(k)&&e.target.matches('button'))return;
+    const run={arrowright:forward,arrowdown:forward,' ':forward,pagedown:forward,enter:forward,
+      arrowleft:back,arrowup:back,pageup:back,backspace:back,home:()=>go(0),end:()=>go(slides.length-1),
+      a:finish,o:toggle,e:edit,f:fullscreen}[k];
+    if(typeof run==='function'){e.preventDefault();run()}
+  };
+}
+function inspect(){
+  document.body.classList.add('audit');
+  window.auditResults=slides.map((s,i)=>{
+    const page=s.getBoundingClientRect(),foot=$('.foot',s).getBoundingClientRect();
+    const errors=all(cfg.collect+',.title,.sub,.kicker,td,th,h3,p,.body:not(.diagram .body)',s).filter(el=>{
+      const r=el.getBoundingClientRect();
+      return r.left<page.left||r.right>page.right+1||r.top<page.top||r.bottom>Math.min(foot.top,page.bottom-40)+1||el.scrollWidth>el.clientWidth+1;
+    });
+    const line=pad(i+1)+' ['+ratio.value+'] '+(errors.length?'✗ '+errors.map(el=>el.className||el.tagName).join(','):'✓');
+    console.log(line);
+    return line;
+  });
+}
+if(audit)document.fonts.ready.then(inspect);
+else setup();
+</script>
+</body>
+</html>
