@@ -215,7 +215,7 @@ button:hover,select:hover {border-color:var(--hot)}
       <article class="row"><h3>业务服务</h3><p>FastAPI 校验身份和输入，调用数据库过程，向网页返回处理结果。</p></article>
       <article class="row"><h3>数据存储</h3><p>SQL Server 保存业务记录，检查唯一性，计算费用并处理结算事务。</p></article>
     </div>
-    <p class="note">本次实训已编写数据库脚本。网页与业务服务按上述分工设计，尚未完成联调。</p>
+    <p class="note">Windows 启动程序在本机提供网页和接口。浏览器提交业务请求，服务端统一访问数据库。</p>
   </div>
 </section>
 
@@ -224,7 +224,7 @@ button:hover,select:hover {border-color:var(--hot)}
   <h2 class="title">开发与运行环境</h2>
   <div class="body">
     <div class="steps">
-      <article class="step"><h3>Mac 开发机</h3><p>编写 SQL 脚本、测试用例和项目文档。</p></article>
+      <article class="step"><h3>Mac 开发机</h3><p>编写网页、服务端和 SQL 源码，进行构建与隔离测试。</p></article>
       <article class="step"><h3>Windows 应用机</h3><p>部署 Vue 3 管理网页和 Python 服务，供值班员操作。</p></article>
       <article class="step"><h3>Windows 数据库机</h3><p>运行 SQL Server 2025，保存车辆、停车与收款记录。</p></article>
     </div>
@@ -438,7 +438,7 @@ CREATE UNIQUE INDEX UX_Parking_Space
       <tr><td>04</td><td>004_parking.sql</td><td>处理入场登记和出场结算。</td></tr>
       <tr><td>05</td><td>005_cards.sql</td><td>处理开卡、续费和停用。</td></tr>
     </tbody></table>
-    <p class="note">各文件按依赖顺序执行。三组测试脚本分别检查约束、停车流程和月卡业务。</p>
+    <p class="note">首次启动按顺序安装以上对象。前端由 App.vue 组织页面，后端由 main.py 注册业务接口。</p>
   </div>
 </section>
 
@@ -483,11 +483,11 @@ IF @due &gt; 0
   <div class="body">
     <table><thead><tr><th>检查项目</th><th>验证内容</th><th>当前进度</th></tr></thead><tbody>
       <tr><td>脚本与文档</td><td>T-SQL 语法、对象定义、字段字典和 E-R 图</td><td>静态检查通过</td></tr>
-      <tr><td>计费边界</td><td>20 分钟、整小时、跨日和月卡到期</td><td>已编写用例</td></tr>
-      <tr><td>进出场事务</td><td>车位冲突、错误金额、重复结算与回滚</td><td>已编写用例</td></tr>
-      <tr><td>目标环境</td><td>Windows 空库运行、双会话并发和断线恢复</td><td>待实测</td></tr>
+      <tr><td>计费边界</td><td>20 分钟、整小时、跨日和月卡到期</td><td>实库测试通过</td></tr>
+      <tr><td>进出场事务</td><td>车位冲突、错误金额、重复结算与回滚</td><td>实库测试通过</td></tr>
+      <tr><td>应用联调</td><td>首次建库、并发抢位、浏览器操作及重启</td><td>Windows 测试通过</td></tr>
     </tbody></table>
-    <p class="note">在 Windows 专用空库中运行“验收数据库.cmd”，再用两个独立会话验证并发申请同一车位的结果。</p>
+    <p class="note">测试使用 Windows 临时主机和 SQL Server 2025 LocalDB。机房的跨机连接仍需现场核对。</p>
   </div>
 </section>
 
@@ -498,9 +498,9 @@ IF @due &gt; 0
     <div class="rows">
       <article class="row"><h3>数据一致性</h3><p>用未出场记录判断车位占用，减少重复存储。分别约束车辆和车位，才能防止重复登记。</p></article>
       <article class="row"><h3>收费可追溯</h3><p>停车记录保存入场费率版本，收款流水保留业务来源。两者结合，才能复核一笔停车费。</p></article>
-      <article class="row"><h3>后续验证</h3><p>在 SQL Server 2025 上运行数据库脚本，再完成管理网页和服务端开发，验证完整进出场流程。</p></article>
+      <article class="row"><h3>运行验证</h3><p>在 Windows 上从建库到出场完成联调。重启后重新登录，原有区域和停车数据仍可查询。</p></article>
     </div>
-    <p class="note">本次汇报涵盖数据库设计、SQL 源码与测试方案。实际运行结果以 Windows 验收记录为准。</p>
+    <p class="note">现场演示时，先登记入场，再核对车位和费用，最后用停车记录与收款流水验证结果。</p>
   </div>
 </section>
 </main></div>
