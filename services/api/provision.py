@@ -1,6 +1,5 @@
 """首次配置与非破坏性启动检查。驱动只在 Windows 实际连接时载入。"""
 
-import os
 import re
 from contextlib import contextmanager
 from pathlib import Path
@@ -62,12 +61,8 @@ def _session(connection_string: str, *, autocommit: bool):
 
 def _ensure_database(db: Database, server: str, database: str, confirmed: bool):
     info = db.one("""SELECT CONVERT(int, SERVERPROPERTY('ProductMajorVersion')) AS major,
-                     CONVERT(int, SERVERPROPERTY('IsLocalDB')) AS local_db, DB_ID(?) AS db_id""", database)
-    compatibility_test = (info["major"] == 16 and info["local_db"] == 1 and _LOCAL.fullmatch(server)
-                          and os.getenv("RUNNER_ENVIRONMENT") == "github-hosted"
-                          and os.getenv("RUNNER_OS") == "Windows"
-                          and server in (os.getenv("PSTOP_TEST_SERVER"), os.getenv("PSTOP_TEST_PIPE")))
-    if info["major"] != 17 and not compatibility_test:
+                     DB_ID(?) AS db_id""", database)
+    if info["major"] != 17:
         raise ProvisionError("需要 SQL Server 2025，请检查实例版本。")
     if info["db_id"] is None:
         if not confirmed:

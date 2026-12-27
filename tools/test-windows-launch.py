@@ -112,8 +112,10 @@ def configure(browser, fragment, admin, password):
         probe = browser.api("setup", form, token)
     assert probe == {"needs_admin": True} and not CONFIG.exists(), "Unexpected first-run probe"
     print("Launcher: create dedicated database and first administrator", flush=True)
-    result = browser.api("setup", {**form, "admin_name": admin, "admin_password": password}, token)
-    assert result == {"required": False}
+    # Exercise the real first-launch form. Keep the one-time token out of arguments and logs.
+    env = dict(os.environ, PSTOP_E2E_ADMIN=admin, PSTOP_E2E_PASSWORD=password, PSTOP_E2E_URL=browser.origin,
+               PSTOP_SETUP_FRAGMENT=fragment, PSTOP_SETUP_INSTANCE=form["server"], PSTOP_SETUP_NAME=form["database"])
+    subprocess.run(["node", "apps/admin/tests/live.mjs", "--setup"], cwd=ROOT, env=env, check=True, timeout=180)
     saved = read_private(CONFIG)
     assert saved["database"] == form["database"] and saved["server"] == form["server"]
     assert not saved.get("sql_user") and "admin_password" not in saved and "admin_name" not in saved

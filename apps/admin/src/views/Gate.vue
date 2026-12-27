@@ -30,8 +30,11 @@ function submit() {
       if (result.needs_admin) { create.value=true; return }
       sessionStorage.removeItem('setupToken')
       config.sql_password=''
+      const initialized = create.value
+      create.value = false
+      confirmPassword.value = ''
       emit('ready')
-      if (!create.value) { notify('数据库已连接，请登录。'); return }
+      if (!initialized) { notify('数据库已连接，请登录。'); return }
     }
     user.value=await post<User>('/auth/login',credentials)
     await router.replace('/')

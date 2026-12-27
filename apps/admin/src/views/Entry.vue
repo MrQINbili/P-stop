@@ -4,7 +4,7 @@ import {useRoute,useRouter} from 'vue-router'
 import {CarFront, Shuffle} from '@lucide/vue'
 import {api,post,notify,useLoad,useAction,query,problem} from '../api'
 import type {Space,Vehicle,Rule,Page,Card} from '../api/types'
-import {normalize,money} from '../format'
+import {periodText, normalize,money} from '../format'
 import Heading from '../components/Heading.vue'
 import Load from '../components/Load.vue'
 
@@ -49,10 +49,11 @@ watch([normalized,data],async([v,d],_,onCleanup)=>{
 watch(data,(d)=>{
   const requested=d?.all.find(s=>s.space_id===space.value)
   if(requested) area.value=requested.area_id
-  else space.value=0
+  else { space.value=0; if(!areas.value.has(Number(area.value))) area.value='' }
 })
 function enter() {
   run(async()=>{
+    if (![7,8].includes(normalized.value.length)) throw new Error('请输入完整的普通或新能源车牌。')
     if (!chosen.value || !current.value) throw new Error('请选择空闲车位和有生效费率的车型。')
     const p=normalized.value
     const code=chosen.value.code
@@ -72,7 +73,7 @@ function enter() {
         <small v-if="looking">正在查询车辆…</small>
         <p v-else-if="lookupError" class="error">{{lookupError}}</p>
         <p class="notice" v-else-if="vehicle?.active_record_id">该车已在场。<RouterLink :to="'/exit?plate='+normalized">办理出场</RouterLink></p>
-        <p v-else-if="normalized.length>=7" class="notice">{{vehicle?'已匹配车辆档案':'首次登记，入场时将创建车辆档案'}} · {{card?'有效月卡':'临时停车'}}</p>
+        <p v-else-if="[7,8].includes(normalized.length)" class="notice">{{vehicle?'已匹配车辆档案':'首次登记，入场时将创建车辆档案'}} · {{card?'有效月卡':'临时停车'}}</p>
         <label>计费车型<select v-model="type" required :disabled="!!vehicle">
           <option value="" disabled>选择车型</option>
           <option v-if="vehicle && !current" :value="vehicle.type_id">{{vehicle.type_name}}（无有效费率）</option>
@@ -100,9 +101,9 @@ function enter() {
           <dt>停车身份</dt><dd>{{looking || lookupError || !normalized ? '待核对' : card?'月卡车辆':'临时车辆'}}</dd>
           <template v-if="current">
             <dt>免费时长</dt><dd>{{current.free_minutes}} 分钟</dd>
-            <dt>首段费用</dt><dd>{{current.first_minutes}} 分钟 · {{money(current.first_fee)}}</dd>
-            <dt>续费标准</dt><dd>每 {{current.step_minutes}} 分钟 {{money(current.step_fee)}}</dd>
-            <dt>周期封顶</dt><dd>每 {{current.cap_minutes}} 分钟 {{money(current.cap_fee)}}</dd>
+            <dt>首段费用</dt><dd>{{periodText(current.first_minutes)}} · {{money(current.first_fee)}}</dd>
+            <dt>续费标准</dt><dd>每 {{periodText(current.step_minutes)}} {{money(current.step_fee)}}</dd>
+            <dt>周期封顶</dt><dd>每 {{periodText(current.cap_minutes)}} {{money(current.cap_fee)}}</dd>
           </template>
         </dl>
         <p v-if="!data.rules.length || (vehicle && !current)" class="error">该车型尚无生效费率，请联系管理员。</p>

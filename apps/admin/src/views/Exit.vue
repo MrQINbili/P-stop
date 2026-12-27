@@ -4,7 +4,7 @@ import {useRoute} from 'vue-router'
 import {Search,RefreshCw,CircleCheck} from '@lucide/vue'
 import {api,post,query,useAction,RequestError} from '../api'
 import type {Channel,Stay,Page,Quote,Receipt} from '../api/types'
-import {normalize,channels,displayTime,duration,money,units} from '../format'
+import {periodText, normalize,channels,displayTime,duration,money,units} from '../format'
 import Heading from '../components/Heading.vue'
 import ChannelSelect from '../components/ChannelSelect.vue'
 import Modal from '../components/Modal.vue'
@@ -87,7 +87,7 @@ onMounted(()=>{ if(plate.value)lookup() })
           <dt>未覆盖时长</dt><dd>{{duration(quote.billable_seconds)}}</dd>
           <dt>免费门槛</dt><dd>{{quote.free_minutes}} 分钟（{{free?'未超过':'已超过'}}）</dd>
         </dl>
-        <p class="notice">首 {{quote.first_minutes}} 分钟 {{money(quote.first_fee)}}，其后每 {{quote.step_minutes}} 分钟 {{money(quote.step_fee)}}。每 {{quote.cap_minutes}} 分钟封顶 {{money(quote.cap_fee)}}。</p>
+        <p class="notice">首 {{periodText(quote.first_minutes)}} {{money(quote.first_fee)}}，其后每 {{periodText(quote.step_minutes)}} {{money(quote.step_fee)}}。每 {{periodText(quote.cap_minutes)}}封顶 {{money(quote.cap_fee)}}。</p>
       </section>
       <form class="panel stack" @submit.prevent="confirming=true">
         <div class="panel-head"><h2>结算明细</h2><button class="link inline" type="button" @click="lookup" :disabled="busy"><RefreshCw/>更新报价</button></div>

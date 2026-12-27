@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router'
 import { Plus } from '@lucide/vue'
 import { api, notify, patch, post, useAction, useLoad } from '../api'
 import type { VehicleType, Rule, Plan } from '../api/types'
-import { displayTime, money } from '../format'
+import { displayTime, money, periodText } from '../format'
 import Heading from '../components/Heading.vue'
 import Load from '../components/Load.vue'
 import Modal from '../components/Modal.vue'
@@ -120,9 +120,9 @@ function save() {
                 <span v-else-if="item.effective_at > (current.get(item.type_id) ?? '')" class="tag info">待生效</span>
                 <span v-else class="tag">历史</span></td>
               <td>{{ item.free_minutes }} 分钟</td>
-              <td>{{ money(item.first_fee) }} / {{ item.first_minutes }} 分钟</td>
-              <td>{{ money(item.step_fee) }} / {{ item.step_minutes }} 分钟</td>
-              <td>{{ money(item.cap_fee) }} / {{ item.cap_minutes }} 分钟</td>
+              <td>{{ money(item.first_fee) }} / {{ periodText(item.first_minutes) }}</td>
+              <td>{{ money(item.step_fee) }} / {{ periodText(item.step_minutes) }}</td>
+              <td>{{ money(item.cap_fee) }} / {{ periodText(item.cap_minutes) }}</td>
               <td>{{ displayTime(item.effective_at) }}</td>
               <td><button class="link" @click="open('rule',item)">引用发布</button></td>
             </tr></tbody>

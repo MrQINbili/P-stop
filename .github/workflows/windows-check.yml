@@ -13,10 +13,17 @@ jobs:
       - name: Prepare isolated LocalDB
         shell: pwsh
         run: ./tools/test-windows-db.ps1
-      - name: Compile UI and install pinned Windows runtime
+      - name: Test first launch without preinstalled runtimes
         id: build
         shell: pwsh
-        run: '"" | & .\一键启动.cmd --build-only'
+        run: |
+          # Only this step hides the image's Python and Node.js installations.
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0"
+          $env:UV_PYTHON_NO_REGISTRY = 'true'
+          "" | & .\一键启动.cmd --build-only
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (!(Test-Path 'apps/admin/.pstop-runtime/node-*/node-*/node.exe')) { throw 'Portable Node not found' }
+          if (!(Test-Path 'services/api/.pstop-runtime/python/*/python.exe')) { throw 'Portable Python not found' }
       - name: Verify SQL assertions in separate empty database
         if: always() && env.PSTOP_TEST_MAJOR == '17'
         shell: pwsh
@@ -28,4 +35,7 @@ jobs:
       - name: Launch and exercise setup, API, restart and browser
         if: always() && steps.build.outcome == 'success' && env.PSTOP_TEST_SERVER != ''
         shell: pwsh
+        env:
+          UV_OFFLINE: 'true'
+          npm_config_offline: 'true'
         run: services/api/.venv/Scripts/python.exe tools/test-windows-launch.py

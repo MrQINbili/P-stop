@@ -34,7 +34,24 @@ async function view(path,title) {
   assert.equal(await page.getByRole('alert').count(),0)
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1))
 }
-try {
+async function setup() {
+  step('first-run browser configuration')
+  await page.goto(base+'/'+env.PSTOP_SETUP_FRAGMENT)
+  await page.getByLabel('服务器实例').fill(env.PSTOP_SETUP_INSTANCE)
+  await page.getByLabel('数据库名').fill(env.PSTOP_SETUP_NAME)
+  await button('连接数据库').click()
+  await page.getByLabel('管理员账号').fill(env.PSTOP_E2E_ADMIN)
+  await page.locator('input[type=password]').first().fill(env.PSTOP_E2E_PASSWORD)
+  await page.getByLabel('确认密码').fill(env.PSTOP_E2E_PASSWORD)
+  await button('初始化并登录').click()
+  await page.getByRole('link',{name:'创建区域与车位'}).waitFor({timeout:60000})
+  assert(!page.url().includes('setup='))
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem('setupToken')),null)
+  assert.deepEqual(errors,[])
+  console.log('PASS - first administrator, fee seed and empty parking area prompt')
+}
+
+async function operate() {
   step('login')
   await page.goto(base)
   await page.getByLabel('登录账号').fill(env.PSTOP_E2E_ADMIN)
@@ -96,6 +113,11 @@ try {
     assert.equal(await file.failure(),null)
   }
   for(const [path,title] of [['users','用户权限'],['logs','操作日志'],['account','个人设置'],['active','在场车辆']]) await view(path,title)
+  step('recover from lost space query')
+  await page.route('**/api/spaces', route=>route.abort(), {times:1})
+  await page.goto(base + '/#/spaces')
+  await button('重试').click()
+  await page.locator('.slot').filter({hasText:'U001'}).waitFor()
   await page.setViewportSize({width:390,height:844})
   await view('','工作台')
   await button('打开菜单').click()
@@ -103,6 +125,10 @@ try {
   await button('登录').waitFor()
   assert.deepEqual(errors,[])
   console.log('PASS - Vue pages, parking, card, downloads and narrow-screen navigation')
+}
+try {
+  if(process.argv.includes('--setup')) await setup()
+  else await operate()
 } catch(error) {
   // Avoid logging user input, credential strings or response bodies.
   console.error('Failed at',stage,'with',error.name, 'responses', errors)

@@ -17,14 +17,10 @@ if (!$sqlcmd) { $sqlcmd = (Get-Command sqlcmd.exe -CommandType Application).Sour
 $versions = & $localDB versions
 if ($LASTEXITCODE -ne 0) { throw 'LocalDB version detection failed.' }
 Write-Host "Available engines: $versions"
-if ($versions -match '\b17\.0\b') {
-    $major = 17
-} elseif ($versions -match '\b16\.0\b') {
-    $major = 16
-    Write-Warning 'SQL Server 2022 compatibility check only. SQL Server 2025 is not installed.'
-} else {
-    throw 'No preinstalled SQL Server 2025 or 2022 LocalDB engine found.'
+if (-not ($versions -match '\b17\.0\b')) {
+    throw 'The hosted runner needs SQL Server 2025 LocalDB.'
 }
+$major = 17
 
 $instance = 'PStop' + [guid]::NewGuid().ToString('N')
 & $localDB create $instance "$major.0" -s

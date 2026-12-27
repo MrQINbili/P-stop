@@ -12,6 +12,8 @@ export const normalize = (v: string) => v.toUpperCase().replace(/[\s·]/g, '')
 export const displayTime = (value?: string | null) => value?.replace('T',' ').slice(0,19) ?? '—'
 export const money = (value?: Money | null) => value == null ? '—' :
   '¥' + Number(value).toLocaleString('zh-CN',{minimumFractionDigits:2, maximumFractionDigits:2})
+export const periodText = (minutes: number) => minutes > 0 && minutes % 60 === 0
+  ? (minutes/60) + ' 小时' : minutes + ' 分钟'
 export function duration(seconds: number) {
   const whole = Math.max(0, Math.floor(seconds))
   const hours = Math.floor(whole / 3600), mins = Math.floor(whole % 3600 / 60)

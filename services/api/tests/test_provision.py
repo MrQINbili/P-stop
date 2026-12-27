@@ -44,18 +44,12 @@ def test_system_db_never_connected(target, monkeypatch):
     session.assert_not_called()
 
 
-def test_compatibility_requires_selected_test_instance(monkeypatch):
+def test_other_versions_do_not_initialize():
     db = Mock()
-    db.one.return_value = {"db_id": 7, "major": 16, "local_db": 1}
-    monkeypatch.delenv("RUNNER_ENVIRONMENT", raising=False)
-    with pytest.raises(p.ProvisionError):
+    db.one.return_value = {"db_id": None, "major": 16}
+    with pytest.raises(p.ProvisionError, match="SQL Server 2025"):
         p._ensure_database(db, SERVER, "Parking", True)
-    monkeypatch.setenv("RUNNER_ENVIRONMENT", "github-hosted")
-    monkeypatch.setenv("RUNNER_OS", "Windows")
-    monkeypatch.setenv("PSTOP_TEST_SERVER", SERVER)
-    p._ensure_database(db, SERVER, "Parking", True)
-    with pytest.raises(p.ProvisionError):
-        p._ensure_database(db, "other", "Parking", True)
+    db.query.assert_not_called()
 
 
 def test_no_creation_on_probe_and_no_credentials_in_error(monkeypatch):
