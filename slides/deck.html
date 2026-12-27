@@ -150,7 +150,7 @@ button:hover,select:hover {border-color:var(--hot)}
       <article class="card"><span class="idx">CH.03　P11–14</span><h3>程序设计</h3><p>网页、服务端和数据库如何协作？</p></article>
       <article class="card"><span class="idx">CH.04　P15–18</span><h3>验收与提交</h3><p>小组如何验证程序，个人如何记录设计过程？</p></article>
     </div>
-    <p class="note">当前为标准版设计提案。业务程序和建表脚本尚待开发，Windows 环境尚待验证。</p>
+    <p class="note">标准版设计包含 13 张表。建表脚本仍需在 Windows 上的 SQL Server 2025 实测。</p>
   </div>
 </section>
 
@@ -167,10 +167,10 @@ button:hover,select:hover {border-color:var(--hot)}
     <div class="flow">
       <article class="step"><span class="idx">01</span><h3>查空位</h3><p>登录后查看车位图，选择已启用的空闲车位。</p></article>
       <article class="step"><span class="idx">02</span><h3>登记入场</h3><p>填入车牌，选定车位，系统记下入场时间。</p></article>
-      <article class="step"><span class="idx">03</span><h3>出场结算</h3><p>核对月卡和应收费用，确认收款后登记出场。</p></article>
+      <article class="step"><span class="idx">03</span><h3>出场结算</h3><p>核对月卡和费用，确认收款或免费依据后登记出场。</p></article>
       <article class="step"><span class="idx">04</span><h3>查历史</h3><p>按车牌回查历次停车使用的车位和起止时间。</p></article>
     </div>
-    <p class="note">小型临时车实训计费建议为停车 20 分钟以内免费，超时从入场起首小时 5 元，此后每小时 1 元，不足一小时按一小时计。</p>
+    <p class="note">小型临时车停满 20 分钟仍免费。超时从入场起算，首小时 5 元，此后每小时 1 元，不足一小时按一小时计。每连续 24 小时最高 28 元。</p>
   </div>
 </section>
 
@@ -215,21 +215,21 @@ button:hover,select:hover {border-color:var(--hot)}
       <b>0..N ─ 1</b>
       <article class="card"><span class="idx">Space</span><h3>车位</h3><p>车位标识</p><p>车位编号</p><p>启用状态</p></article>
     </div>
-    <p class="note">每条记录只关联一辆车和一个车位。一辆车或一个车位都可以有零条或多条停车记录。</p>
+    <p class="note">每条记录对应一辆车、一个车位和入场时的费率版本。同一辆车或同一个车位可以关联多条历史记录。</p>
   </div>
 </section>
 
 <section class="slide">
   <p class="kicker">02　/　数据模型</p><h2 class="title">数据库用主键、外键和时间约束核对记录</h2>
   <div class="body">
-    <table><thead><tr><th>停车记录核心字段</th><th>拟用类型</th><th>约束</th></tr></thead><tbody>
+    <table><thead><tr><th>停车记录核心字段</th><th>字段类型</th><th>约束</th></tr></thead><tbody>
       <tr><td>record_id</td><td>int</td><td>主键，唯一标识一次停车。</td></tr>
       <tr><td>vehicle_id</td><td>int</td><td>必填，引用车辆表中的车辆标识。</td></tr>
       <tr><td>space_id</td><td>int</td><td>必填，引用车位表中的车位标识。</td></tr>
       <tr><td>entered_at</td><td>datetime2</td><td>必填，记录入场时刻。</td></tr>
       <tr><td>exited_at</td><td>datetime2</td><td>在场时留空，出场时不得早于入场时刻。</td></tr>
     </tbody></table>
-    <p class="note">车辆表中的车牌和车位表中的编号各自唯一，都要拒绝空白输入。</p>
+    <p class="note">停车记录关联入场时的收费规则。管理员发布新价格后，在场车辆仍按原规则结算。</p>
   </div>
 </section>
 
@@ -270,10 +270,10 @@ button:hover,select:hover {border-color:var(--hot)}
     <table><thead><tr><th>操作</th><th>请求</th><th>输入</th><th>返回内容</th></tr></thead><tbody>
       <tr><td>查看车位</td><td>GET /spaces</td><td>无</td><td>车位编号、启用与占用状态</td></tr>
       <tr><td>登记入场</td><td>POST /entries</td><td>车牌、车位标识</td><td>记录标识与入场时间</td></tr>
-      <tr><td>出场结算</td><td>POST /records/{record_id}/exit</td><td>记录标识、收款确认</td><td>出场时间与结算结果</td></tr>
+      <tr><td>出场结算</td><td>POST /records/{record_id}/exit</td><td>记录标识、收款确认或免费依据</td><td>出场时间与结算结果</td></tr>
       <tr><td>历史查询</td><td>GET /records</td><td>车牌</td><td>停车记录列表</td></tr>
     </tbody></table>
-    <p class="note">服务端统一计时和计费。结算时用同一事务更新出场记录并登记收款流水，任一步失败都回滚。</p>
+    <p class="note">收款时用同一事务更新出场记录并登记流水，任一步失败都回滚。免费出场只记录结算依据，不增加收入。</p>
   </div>
 </section>
 
@@ -334,10 +334,10 @@ button:hover,select:hover {border-color:var(--hot)}
 </section>
 
 <section class="slide dark">
-  <p class="kicker">SUMMARY</p><h2 class="title">下一步确认计费细则和验收环境</h2>
+  <p class="kicker">SUMMARY</p><h2 class="title">下一步在 Windows 上验证数据库和计费规则</h2>
   <div class="body">
     <div class="cols">
-      <article class="point"><span class="idx">01　/　计费细则</span><h3>确认跨日和封顶规则</h3><p>小型临时车费率仅供实训。跨日计费方式和封顶规则待确认。</p></article>
+      <article class="point"><span class="idx">01　/　计费细则</span><h3>核对跨日计费</h3><p>跨零点不重置。满 24 小时后每开始一小时加 1 元，不再免费或重收首小时费。停满 48 小时收 52 元，72 小时收 76 元。</p></article>
       <article class="point"><span class="idx">02　/　数据库</span><h3>核实机房版本要求</h3><p>课程目标提及 SQL Server 2012。小组选用 2025，需确认机房能否验收和还原。</p></article>
       <article class="point"><span class="idx">03　/　小组分工</span><h3>明确每人负责的操作</h3><p>为每位组员确定独立的设计、程序和测试任务，再按操作逐项联调。</p></article>
     </div>

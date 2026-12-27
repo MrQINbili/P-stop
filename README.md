@@ -2,7 +2,7 @@
 
 数据库系统原理课程专业实践周小组项目。拟通过车位查询、车辆入场和出场登记追溯每次停车。
 
-[项目现状](docs/未完成事项.md) · [课程原文](docs/课程实施方案.md) · [文档索引](docs/README.md) · [个人报告](report/README.md) · [里程碑](plan/README.md) · [离线演示](slides/deck.html)
+[项目现状](docs/未完成事项.md) · [课程原文](docs/课程实施方案.md) · [文档索引](docs/README.md) · [数据库设计](docs/数据模型.md) · [E-R 图](docs/停车场ER图.svg) · [个人报告](report/README.md) · [里程碑](plan/README.md) · [离线演示](slides/deck.html)
 
 ## 技术选型
 
