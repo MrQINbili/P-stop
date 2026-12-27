@@ -18,6 +18,18 @@ $nodeVersion = '24.24.0'
 $nodeUrl = "https://nodejs.org/dist/v$nodeVersion/node-v$nodeVersion-win-x64.zip"
 $nodeHash = '97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc'
 
+# 只使用 .NET 的流式校验，避免混合 PowerShell 环境下依赖模块自动加载。
+function Get-LocalDigest([string]$file) {
+    $algorithm = [System.Security.Cryptography.SHA256]::Create()
+    $stream = [IO.File]::OpenRead($file)
+    try {
+        return [BitConverter]::ToString($algorithm.ComputeHash($stream)).Replace('-', '')
+    } finally {
+        $stream.Dispose()
+        $algorithm.Dispose()
+    }
+}
+
 function Get-PortableTool($cache, $name, $url, $hash, $relativeExe) {
     $folder = Join-Path $cache $name
     $exe = Join-Path $folder $relativeExe
@@ -30,7 +42,7 @@ function Get-PortableTool($cache, $name, $url, $hash, $relativeExe) {
     $options = @{}
     if ($env:HTTPS_PROXY) { $options.Proxy = $env:HTTPS_PROXY }
     Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $zip @options
-    if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $hash) {
+    if ((Get-LocalDigest $zip) -ne $hash) {
         throw "$name 文件校验失败，未执行。请检查下载网络后重试。"
     }
     Expand-Archive -LiteralPath $zip -DestinationPath $folder -Force
@@ -42,7 +54,7 @@ function Get-PortableTool($cache, $name, $url, $hash, $relativeExe) {
 
 function Initialize-Api {
     $cache = Join-Path $api '.pstop-runtime'
-    $lockHash = (Get-FileHash -LiteralPath 'requirements.txt' -Algorithm SHA256).Hash
+    $lockHash = Get-LocalDigest (Join-Path $api 'requirements.txt')
     $stamp = Join-Path $api '.venv\pstop.sha256'
     if ((Test-Path -LiteralPath $python) -and (Test-Path -LiteralPath $stamp) -and
         [IO.File]::ReadAllText($stamp) -eq $lockHash) {
@@ -73,7 +85,7 @@ function Get-FrontendManifest {
         if (Test-Path -LiteralPath $dir) { $files += Get-ChildItem -LiteralPath $dir -File -Recurse }
     }
     $lines = foreach ($f in $files | Sort-Object FullName) {
-        $f.FullName.Substring($admin.Length) + ' ' + (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash
+        $f.FullName.Substring($admin.Length) + ' ' + (Get-LocalDigest $f.FullName)
     }
     return $lines -join "`n"
 }
@@ -97,7 +109,7 @@ function Initialize-Frontend {
     $env:PATH = (Split-Path -Parent $node) + ';' + $env:PATH
     $env:npm_config_cache = Join-Path $cache 'npm'
     $deps = Join-Path $cache 'npm.sha256'
-    $lockHash = (Get-FileHash -LiteralPath 'package-lock.json' -Algorithm SHA256).Hash
+    $lockHash = Get-LocalDigest (Join-Path $admin 'package-lock.json')
     if (!(Test-Path -LiteralPath 'node_modules\.bin\vite.cmd') -or !(Test-Path -LiteralPath $deps) -or
         [IO.File]::ReadAllText($deps) -ne $lockHash) {
         Write-Host '正在按锁文件安装前端依赖…'

@@ -14,10 +14,11 @@ jobs:
         shell: pwsh
         run: ./tools/test-windows-db.ps1
       - name: Compile UI and install pinned Windows runtime
+        id: build
         shell: pwsh
         run: '"" | & .\一键启动.cmd --build-only'
       - name: Verify SQL assertions in separate empty database
-        if: env.PSTOP_TEST_MAJOR == '17'
+        if: always() && env.PSTOP_TEST_MAJOR == '17'
         shell: pwsh
         working-directory: database
         run: |
@@ -25,6 +26,6 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           sqlcmd -C -E -S $env:PSTOP_TEST_SERVER -d PStopValidation -b -I -f 65001 -i verify.sql
       - name: Launch and exercise setup, API, restart and browser
-        if: always() && env.PSTOP_TEST_SERVER != ''
+        if: always() && steps.build.outcome == 'success' && env.PSTOP_TEST_SERVER != ''
         shell: pwsh
         run: services/api/.venv/Scripts/python.exe tools/test-windows-launch.py

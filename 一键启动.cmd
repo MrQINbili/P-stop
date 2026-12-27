@@ -1,6 +1,7 @@
 @echo off
 setlocal DisableDelayedExpansion
 chcp 65001 >nul
+set "PSModulePath=%SystemRoot%\System32\WindowsPowerShell\v1.0\Modules;%ProgramFiles%\WindowsPowerShell\Modules"
 set "mode="
 if /i "%~1"=="--configure" set "mode=-Configure"
 if /i "%~1"=="--build-only" set "mode=-BuildOnly"
