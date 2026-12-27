@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>停车场管理系统 · 数据库系统原理专业实践周</title>
+<style>
+:root {
+  --paper:#f6f3ee; --tint:#efeae2; --white:#fff; --ink:#171a1f; --dim:#3d4650;
+  --line:#e2ddd3; --gray:#666d76; --orange:#c2410c; --green:#1f4e46; --dark:#14171c;
+  --inverse:#f2efe8; --light:#b9bfc6; --hot:#ff966b; --overlay:rgba(10,12,15,.97);
+  --tone:linear-gradient(120deg,var(--orange),#8f2f08 60%,#5f1f05);
+  --font:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  --mono:SFMono-Regular,Consolas,Menlo,monospace;
+  --scale:min(1.45cqw,2.32cqh); --gap:1em; --pad:5.8cqw; --radius:.75em;
+  --head:2.68em; --hero:4.35em; --copy:1.04em; --small:.84em; --tiny:.73em;
+  --nav:2rem; --round:.5rem; --bar:3px; --hotzone:90px;
+}
+* {box-sizing:border-box}
+body,h1,h2,h3,p {margin:0}
+body {font-family:var(--font); background:var(--paper); overflow:hidden; font-variant-numeric:tabular-nums}
+.stage {height:100dvh; width:100%; display:grid; place-items:center}
+.deck {position:relative; width:100%; height:100%; container-type:size}
+.slide {
+  position:absolute; inset:0; background:var(--paper); color:var(--ink); display:flex;
+  flex-direction:column; padding:7.5cqh var(--pad) 4.75cqh; font-size:var(--scale);
+  visibility:hidden; opacity:0; transition:opacity var(--fade),visibility var(--fade);
+}
+.active,.audit .slide {visibility:visible; opacity:1; z-index:1}
+.dark,.chapter {
+  --ink:var(--inverse); --dim:var(--light); --gray:var(--light); --accent:var(--hot);
+  --line:#ffffff30; background:var(--dark)
+}
+.chapter:not(.dark) {background:var(--tone); --accent:var(--white); --dim:var(--inverse); --gray:var(--inverse)}
+.title {font-size:var(--head); line-height:1.18; letter-spacing:-.025em; text-wrap:balance}
+.sub {font-size:1.16em; line-height:1.65; color:var(--dim); margin-top:var(--gap)}
+.kicker,.idx,.foot,.sec-num,.mark {font-family:var(--mono)}
+.kicker,.idx {font-size:var(--tiny); color:var(--accent,var(--orange)); font-weight:700; letter-spacing:.16em}
+.kicker {margin-bottom:3.5cqh}
+.body {display:flex; flex:1; flex-direction:column; justify-content:center; gap:calc(1.6 * var(--gap))}
+.foot {display:flex; justify-content:space-between; color:var(--gray); font-size:var(--tiny); margin-top:var(--gap);
+  border-top:1px solid var(--line); padding-top:1.6cqh; letter-spacing:.06em}
+.cover .title {font-size:var(--hero)}
+.cover .sub {font-size:1.45em}
+.cover .body {justify-content:space-between; padding:7cqh 0 4cqh}
+.mark,.sec-num {position:absolute; pointer-events:none; font-weight:bold; line-height:1; animation:drift var(--drift) ease-in-out infinite alternate paused}
+.mark {top:5cqh; right:var(--pad); opacity:.055; font-size:20em}
+.sec-num {bottom:13cqh; right:var(--pad); font-size:10em; opacity:.14}
+.active :is(.mark,.sec-num) {animation-play-state:running}
+@keyframes drift {to{transform:translateX(-4%) rotate(-3deg)}}
+.chapter .title {font-size:3.28em}
+.chapter .kicker {margin-bottom:0}
+.cols,.flow {display:grid; gap:var(--gap); grid-auto-columns:minmax(0,1fr); grid-auto-flow:column}
+.contents {grid-template-columns:1fr 1fr; grid-auto-flow:row}
+.card {padding:1.35em; background:var(--white); border:1px solid var(--line); border-radius:var(--radius)}
+.card h3,.step h3,.point h3 {font-size:1.34em; margin:.42em 0; line-height:1.35}
+.card p,.step p,.point p {line-height:1.66; color:var(--dim); font-size:var(--copy); text-wrap:pretty}
+.point {border-top:1px solid var(--line); padding:1.45em 1.25em 1.45em 0}
+.stat {border-left:1px solid var(--line); padding-left:1.5em; color:var(--dim)}
+.stat b {display:block; color:var(--ink); font:700 2.85em var(--mono); margin-bottom:.18em}
+.stat:first-child {border:none; padding:0}
+.navline {font-size:var(--small); letter-spacing:.08em; color:var(--accent); margin-top:4cqh}
+.note {font-size:.94em; line-height:1.55; color:var(--dim); padding-left:.9em; border-left:.15em solid var(--orange)}
+.flow {gap:calc(2.4 * var(--gap))}
+.step {position:relative; padding:1.4em 0; border-top:.18em solid var(--orange)}
+.step:not(:first-child)::before {content:"→"; position:absolute; top:0; left:-1.1em; font-size:2em; color:var(--orange)}
+table {width:100%; border-collapse:collapse; font-size:var(--copy)}
+td,th {padding:1em .68em; border-bottom:1px solid var(--line); text-align:left}
+td:first-child {font-weight:700; padding-left:0; color:var(--green)}
+th {font-size:var(--small); color:var(--gray); border-bottom:2px solid var(--ink)}
+th:first-child {padding-left:0}
+.relation {display:flex; align-items:center; gap:var(--gap)}
+.relation .card {flex:1}
+.relation b {color:var(--orange); font:700 1.25em var(--mono); white-space:nowrap}
+.relation .card:nth-child(3) {background:var(--green); color:var(--white); --dim:var(--white); --accent:var(--white); flex:1.45}
+.quote {font-size:1.9em; font-weight:650; line-height:1.6; color:var(--green)}
+.track {display:flex; align-items:center; gap:var(--gap); padding:1.1em 0; border-bottom:1px solid var(--line)}
+.track b {flex:1; font-size:1.25em}
+.track p {flex:1.7; color:var(--dim)}
+.track strong {font:700 1.7em var(--mono); color:var(--orange)}
+.track i {flex:.9; height:.45em; background:var(--line)}
+.track i::before {content:""; display:block; height:100%; width:var(--score); background:var(--orange); transform-origin:left}
+[contenteditable] {outline:1px dashed var(--orange); cursor:text}
+button,select {font:inherit; border:1px solid transparent; background:var(--ink); color:var(--inverse); border-radius:var(--round); padding:.5em .8em; cursor:pointer}
+button:hover,select:hover {border-color:var(--hot)}
+[hidden] {display:none!important}
+.progress,.nav,.hot,.overview,.save,.notice {position:fixed; z-index:3}
+.progress {bottom:0; height:var(--bar); background:var(--orange); width:100%; transform-origin:left; transition:transform var(--progress)}
+.nav {right:1vw; bottom:1vh; opacity:0; transition:opacity var(--fade)}
+.nav button {width:var(--nav); height:var(--nav); padding:0; font-size:1.25rem; background:var(--gray)}
+.nav:hover,.nav:focus-within,.awake .nav {opacity:.85}
+.hot {inset:0 auto auto 0; width:var(--hotzone); height:var(--hotzone); opacity:0; padding:.5em}
+.hot:hover,.hot:focus-within {opacity:1}
+:fullscreen .hot {display:none}
+.notice {bottom:12vh; left:50%; transform:translateX(-50%); background:var(--dark); color:var(--inverse); padding:var(--gap); border-radius:var(--round)}
+.save {bottom:1vh; left:50%; transform:translateX(-50%)}
+.overview {inset:0; background:var(--overlay); color:var(--inverse); padding:5vmin; overflow:auto}
+.overview header {display:flex; align-items:center; justify-content:space-between; margin-bottom:var(--gap)}
+.grid {display:grid; grid-template-columns:repeat(4,1fr); gap:var(--gap)}
+.grid button {text-align:left; padding:1em; animation:rise var(--fade) both}
+.grid button span {display:block; color:var(--hot); font-family:var(--mono); margin-bottom:.65em}
+@keyframes rise {from {opacity:0;transform:translateY(var(--lift))}}
+.audit {overflow:auto}
+.audit .stage,.audit .deck {display:block; height:auto}
+.audit .deck {container-type:normal}
+.audit .slide {position:relative; aspect-ratio:var(--ratio); container-type:size; width:100%}
+.audit .slide {font-size:min(1.45vw,calc(2.32vw / var(--ratio)));padding:calc(7.5vw / var(--ratio)) 5.8vw calc(4.75vw / var(--ratio))}
+.audit :is(.progress,.nav,.hot),.editing .nav {display:none}
+.audit *,.editing *,.static * {transition:none!important; animation:none!important}
+@media (prefers-reduced-motion:reduce) {*{transition:none!important; animation:none!important}}
+@media print {
+  * {animation:none!important; transition:none!important; opacity:1!important; visibility:visible!important;
+    print-color-adjust:exact; -webkit-print-color-adjust:exact; outline:none!important}
+  body,.stage,.deck {display:block; height:auto; width:auto; overflow:visible}
+  .deck {container-type:normal}
+  .slide,.audit .slide {position:relative; height:var(--ph); width:var(--pw); font-size:min(1.45vw,2.32vh);
+    padding:7.5vh 5.8vw 4.75vh; container-type:size; break-after:page}
+  .slide:last-child {break-after:auto}
+  .mark {opacity:.055!important} .sec-num {opacity:.14!important}
+  .progress,.nav,.hot,.save,.overview,.notice {display:none!important}
+}
+</style>
+</head>
+<body>
+<div class="stage"><main class="deck">
+<section class="slide dark cover">
+  <span class="mark" aria-hidden="true">停</span>
+  <div class="body">
+    <header>
+      <p class="kicker">数据库系统原理　/　专业实践周</p>
+      <h1 class="title">停车场管理系统</h1>
+      <p class="sub">用一条停车记录追踪车辆从入场到离场的全过程</p>
+      <p class="navline">值班流程　/　数据模型　/　程序设计　/　验收与提交</p>
+    </header>
+    <div class="cols">
+      <div class="stat"><b data-value="30">30</b><span>系统设计分值</span></div>
+      <div class="stat"><b data-value="40">40</b><span>程序设计分值</span></div>
+      <div class="stat"><b data-value="30">30</b><span>数据库设计分值</span></div>
+      <div class="stat"><b data-value="300">300</b><span>程序代码最低行数</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">CONTENTS</p><h2 class="title">一次停车如何留下可核查的记录？</h2>
+  <div class="body">
+    <div class="cols contents">
+      <article class="card"><span class="idx">CH.01　P03–06</span><h3>值班流程</h3><p>值班员如何查找空位、登记车辆和核对历史？</p></article>
+      <article class="card"><span class="idx">CH.02　P07–10</span><h3>数据模型</h3><p>数据库如何防止两辆车同时占用同一车位？</p></article>
+      <article class="card"><span class="idx">CH.03　P11–14</span><h3>程序设计</h3><p>网页、服务端和数据库如何协作？</p></article>
+      <article class="card"><span class="idx">CH.04　P15–18</span><h3>验收与提交</h3><p>小组如何验证程序，个人如何记录设计过程？</p></article>
+    </div>
+    <p class="note">当前为设计提案。业务程序和建表脚本尚待开发，Windows 环境尚待验证。</p>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <span class="sec-num">01</span><div class="body"><p class="kicker">CH.01　/　OPERATIONS</p>
+    <h2 class="title">值班员如何确认车位可用？</h2>
+    <p class="sub">查车位时看当前记录，查一辆车时看历次记录</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">01　/　值班流程</p><h2 class="title">一次停车对应一条记录</h2>
+  <div class="body">
+    <div class="flow">
+      <article class="step"><span class="idx">01</span><h3>查空位</h3><p>查看车位编号和当前占用情况。</p></article>
+      <article class="step"><span class="idx">02</span><h3>登记入场</h3><p>填入车牌，选定车位，系统记下入场时间。</p></article>
+      <article class="step"><span class="idx">03</span><h3>登记出场</h3><p>核对在场车辆，在原记录上补记出场时间。</p></article>
+      <article class="step"><span class="idx">04</span><h3>查历史</h3><p>按车牌回查历次停车使用的车位和起止时间。</p></article>
+    </div>
+    <p class="note">同一辆车再次入场时新增记录，保留此前的停车历史。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">01　/　值班流程</p><h2 class="title">出场时间决定车位是否仍被占用</h2>
+  <div class="body">
+    <p class="quote">这个车位还有未出场的停车记录吗？</p>
+    <div class="cols">
+      <article class="point"><span class="idx">有</span><h3>车位占用</h3><p>值班员可以查到在场车辆。另一辆车需要重新选位。</p></article>
+      <article class="point"><span class="idx">没有</span><h3>车位空闲</h3><p>下一辆车可以申请使用该车位。已出场的记录继续保留。</p></article>
+    </div>
+    <p class="note">查询失败时提示故障。只有数据库返回有效结果，网页才能显示空位。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">01　/　值班流程</p><h2 class="title">先验证车辆进出，再扩展历史查询</h2>
+  <div class="body">
+    <table><thead><tr><th>功能</th><th>优先级</th><th>验收时要看到的结果</th></tr></thead><tbody>
+      <tr><td>F1　查看车位</td><td>优先</td><td>区分空闲与占用，未登记车位时显示空列表。</td></tr>
+      <tr><td>F2　登记入场</td><td>优先</td><td>成功后能查到该车，重复登记时提示冲突。</td></tr>
+      <tr><td>F3　登记出场</td><td>优先</td><td>车位恢复空闲，再次提交时保留首次出场时间。</td></tr>
+      <tr><td>F4　历史查询</td><td>后续</td><td>同一车牌能查到多次停车，能区分在场和已出场。</td></tr>
+    </tbody></table>
+    <p class="note">收费、支付、车牌识别与道闸联动尚未列入基础验收。</p>
+  </div>
+</section>
+
+<section class="slide chapter dark">
+  <span class="sec-num">02</span><div class="body"><p class="kicker">CH.02　/　DATA MODEL</p>
+    <h2 class="title">一辆车能停几次？</h2><p class="sub">历史可以有多条，同一时刻只能有一条在场记录</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">02　/　数据模型　　E-R 图</p><h2 class="title">停车记录将车辆和车位关联起来</h2>
+  <div class="body">
+    <div class="relation">
+      <article class="card"><span class="idx">Vehicle</span><h3>车辆</h3><p>车辆标识</p><p>车牌</p></article>
+      <b>1 ─ 0..N</b>
+      <article class="card"><span class="idx">ParkingRecord</span><h3>停车记录</h3><p>记录标识</p><p>车辆标识、车位标识</p><p>入场时间、出场时间</p></article>
+      <b>0..N ─ 1</b>
+      <article class="card"><span class="idx">Space</span><h3>车位</h3><p>车位标识</p><p>车位编号</p></article>
+    </div>
+    <p class="note">每条记录只关联一辆车和一个车位。一辆车或一个车位都可以有零条或多条停车记录。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">02　/　数据模型</p><h2 class="title">数据库用主键、外键和时间约束核对记录</h2>
+  <div class="body">
+    <table><thead><tr><th>停车记录字段</th><th>拟用类型</th><th>约束</th></tr></thead><tbody>
+      <tr><td>record_id</td><td>int</td><td>主键，唯一标识一次停车。</td></tr>
+      <tr><td>vehicle_id</td><td>int</td><td>必填，引用车辆表中的车辆标识。</td></tr>
+      <tr><td>space_id</td><td>int</td><td>必填，引用车位表中的车位标识。</td></tr>
+      <tr><td>entered_at</td><td>datetime2</td><td>必填，记录入场时刻。</td></tr>
+      <tr><td>exited_at</td><td>datetime2</td><td>在场时留空，出场时不得早于入场时刻。</td></tr>
+    </tbody></table>
+    <p class="note">车辆表中的车牌和车位表中的编号各自唯一，都要拒绝空白输入。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">02　/　数据模型</p><h2 class="title">在场车辆和占用车位要分别检查唯一性</h2>
+  <div class="body">
+    <p class="quote">只检查“车辆与车位的组合”，同一辆车仍能登记到两个不同的车位。</p>
+    <div class="cols">
+      <article class="point"><span class="idx">索引 A　/　vehicle_id</span><h3>同一辆车只能在场一次</h3><p>车辆未出场时，即使改选其他车位，再次登记也会触发冲突。</p></article>
+      <article class="point"><span class="idx">索引 B　/　space_id</span><h3>同一车位只能停一辆车</h3><p>两辆车同时申请同一空位时，数据库只允许其中一次写入成功。</p></article>
+    </div>
+    <p class="note">两个筛选唯一索引都只覆盖出场时间为空的记录，历史记录不受限制。</p>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <span class="sec-num">03</span><div class="body"><p class="kicker">CH.03　/　APPLICATION</p>
+    <h2 class="title">网页如何提交一次登记？</h2><p class="sub">浏览器负责收集输入，服务端负责校验和数据库操作</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">03　/　程序设计</p><h2 class="title">Mac 负责开发，两台 Windows 主机负责运行</h2>
+  <div class="body">
+    <div class="flow">
+      <article class="step"><span class="idx">Mac</span><h3>开发机</h3><p>编写源码、依赖清单和文档，移交源码。</p></article>
+      <article class="step"><span class="idx">Windows 应用机</span><h3>Vue 3</h3><p>浏览器显示车位，提交车牌及所选车位。</p></article>
+      <article class="step"><span class="idx">同一应用机</span><h3>Python / FastAPI</h3><p>校验输入，处理业务规则，提交事务。</p></article>
+      <article class="step"><span class="idx">Windows 数据库机</span><h3>SQL Server 2025</h3><p>保存停车记录，检查约束，管理备份。</p></article>
+    </div>
+    <p class="note">数据库凭据只留在服务端。Windows 应用机需单独安装依赖并测试跨机连接。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">03　/　程序设计　　接口草案</p><h2 class="title">四个接口分别处理查询与登记</h2>
+  <div class="body">
+    <table><thead><tr><th>操作</th><th>请求</th><th>输入</th><th>返回内容</th></tr></thead><tbody>
+      <tr><td>查看车位</td><td>GET /spaces</td><td>无</td><td>车位列表与占用情况</td></tr>
+      <tr><td>登记入场</td><td>POST /entries</td><td>车牌、车位标识</td><td>记录标识与入场时间</td></tr>
+      <tr><td>登记出场</td><td>POST /records/{record_id}/exit</td><td>记录标识</td><td>记录标识与出场时间</td></tr>
+      <tr><td>历史查询</td><td>GET /records</td><td>车牌</td><td>停车记录列表</td></tr>
+    </tbody></table>
+    <p class="note">服务端统一记时。出场时按记录标识更新，避免误改同一辆车以往的记录。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">03　/　程序设计</p><h2 class="title">登记后没有收到响应，先查记录再重试</h2>
+  <div class="body">
+    <p class="quote">连接中断时，数据库可能已经保存了这次入场。</p>
+    <div class="cols">
+      <article class="point"><span class="idx">01　保留输入</span><h3>提示结果待核实</h3><p>网页保留车牌和车位，避免值班员反复提交。</p></article>
+      <article class="point"><span class="idx">02　恢复连接</span><h3>重新查询在场车辆</h3><p>核对车牌和车位，检查是否已有对应记录。</p></article>
+      <article class="point"><span class="idx">03　核对结果</span><h3>决定是否再登记</h3><p>已有记录时直接显示。确认未写入且车位仍空闲时，允许重试。</p></article>
+    </div>
+    <p class="note">若数据库操作报错，服务端应回滚整个事务，避免留下不完整的数据。</p>
+  </div>
+</section>
+
+<section class="slide chapter dark">
+  <span class="sec-num">04</span><div class="body"><p class="kicker">CH.04　/　VERIFICATION</p>
+    <h2 class="title">怎样证明系统可以交付？</h2><p class="sub">在 Windows 上复现一次完整停车，核对网页结果与数据库记录</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">04　/　验收与提交</p><h2 class="title">验收要覆盖重复操作、并发冲突和断线</h2>
+  <div class="body">
+    <table><thead><tr><th>测试场景</th><th>操作</th><th>预期结果</th></tr></thead><tbody>
+      <tr><td>正常进出</td><td>入场、出场后再入场</td><td>旧记录完整，新记录显示在场。</td></tr>
+      <tr><td>重复操作</td><td>对同一条记录再次登记出场</td><td>系统拒绝更新，首次出场时间不变。</td></tr>
+      <tr><td>并发冲突</td><td>两辆车同时申请同一空位</td><td>仅一辆车登记成功，另一辆收到冲突提示。</td></tr>
+      <tr><td>非法时间</td><td>尝试写入早于入场的出场时间</td><td>数据库拒绝写入，原记录保持不变。</td></tr>
+      <tr><td>断线恢复</td><td>中断测试库连接后再恢复</td><td>页面先提示故障，恢复后可重新查询。</td></tr>
+    </tbody></table>
+    <p class="note">以上是待执行的验收用例。测试时需保留实际环境、输入、数据库结果及复测记录。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">04　/　验收与提交</p><h2 class="title">程序设计占 40 分，需展示关键代码</h2>
+  <div class="body">
+    <div>
+      <div class="track"><b>系统设计</b><strong>30 分</strong><i style="--score:30%"></i><p>需求分析、总体设计与功能模块图</p></div>
+      <div class="track"><b>程序设计</b><strong>40 分</strong><i style="--score:40%"></i><p>开发与运行环境、模块协作和关键代码</p></div>
+      <div class="track"><b>数据库设计</b><strong>30 分</strong><i style="--score:30%"></i><p>E-R 图、逻辑结构、表定义和完整性约束</p></div>
+    </div>
+    <p class="note">课程规定总评由系统开发成绩与实训报告成绩相加。若使用视图或存储过程，还应提供结构与定义。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">04　/　验收与提交</p><h2 class="title">每人手写一份报告，每组提交一套程序和数据库</h2>
+  <div class="body">
+    <div class="cols">
+      <article class="card"><span class="idx">个人　/　六章手写报告</span><h3>说明自己完成的设计与程序</h3><p>写明实训目的、总体设计和数据库设计，手绘 E-R 图。在详细设计与主要程序清单中说明本人负责的代码，最后记录实训心得。</p></article>
+      <article class="card"><span class="idx">小组　/　一个文件夹</span><h3>移交完整源码与数据库</h3><p>文件夹按“班级+第几组+成员姓名”命名。程序代码不少于 300 行，提交前应完成调试，并在目标电脑复测。</p></article>
+    </div>
+    <p class="note">实训最后一天上午提交。成员需独立完成各自的设计和编程任务，设计内容不能完全相同。</p>
+  </div>
+</section>
+
+<section class="slide dark">
+  <p class="kicker">SUMMARY</p><h2 class="title">下一步先确认业务规则和验收环境</h2>
+  <div class="body">
+    <div class="cols">
+      <article class="point"><span class="idx">01　/　业务范围</span><h3>核定入场规则</h3><p>明确车位来源、车牌格式和计时方式，确认是否需要登录与计费。</p></article>
+      <article class="point"><span class="idx">02　/　数据库</span><h3>核实机房版本要求</h3><p>课程目标提及 SQL Server 2012。小组选用 2025，需确认机房能否验收和还原。</p></article>
+      <article class="point"><span class="idx">03　/　小组分工</span><h3>明确每人负责的操作</h3><p>为每位组员确定独立的设计、程序和测试任务，再按操作逐项联调。</p></article>
+    </div>
+  </div>
+</section>
+</main></div>
+<div class="progress"></div>
+<div class="hot"><button id="edit">编辑</button></div>
+<nav class="nav" aria-label="翻页"><button id="prev" aria-label="上一页">‹</button> <button id="next" aria-label="下一页">›</button></nav>
+<div class="notice" role="status" hidden>浏览器未允许全屏，请使用浏览器菜单切换全屏。</div>
+<button class="save" hidden>保存并导出</button>
+<div class="overview" hidden>
+<header><b>目录</b><label>画幅 <select id="ratio"><option value="auto">自动</option><option>16:9</option><option>16:10</option><option>4:3</option></select></label><button id="close">关闭（O）</button></header>
+<div class="grid"></div>
+</div>
+<script>
+const DEFAULTS = {
+  ratios:{'16:9':[1280,720], '16:10':[1280,800], '4:3':[1024,768]}, ratio:'auto',
+  timing:{fade:340, progress:500, drift:24000, first:140, min:260, max:350, total:400, lane:.8,
+    intro:[40,60,160,220], rise:820, count:900, hide:1700, cascade:9, cap:420},
+  animation:true, easing:'cubic-bezier(.28,.75,.28,1)', lift:'1.25rem', swipe:48, editor:true,
+  intro:'.kicker,.title,.sub,.foot', collect:'.card,.step,.stat,.point,.track,.note,.quote,.relation b,tbody tr',
+  editable:'.kicker,.title,.sub,.idx,h3,p,td,th,.stat b,.stat span,.relation b,.track b,.track strong'
+};
+const cfg = {...DEFAULTS,...window.DECK_CONFIG};
+window.DECK_CONFIG = cfg;
+const $ = (s,root=document) => root.querySelector(s);
+const all = (s,root=document) => Array.from(root.querySelectorAll(s));
+const slides=all('.slide'), t=cfg.timing, root=document.documentElement;
+const params=new URLSearchParams(location.search), audit=params.has('audit');
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+const overview=$('.overview'), ratio=$('#ratio'), deck=$('.deck');
+const pad=n=>String(n).padStart(2,'0');
+const savedKey='parking-deck:'+location.pathname;
+const source=root.cloneNode(true);
+const fields=all(cfg.editable,deck);
+try {
+  const saved=JSON.parse(localStorage.getItem(savedKey));
+  if(saved?.length===fields.length) fields.forEach((el,i)=>{
+    el.textContent=saved[i];
+    if(el.hasAttribute('data-value'))el.dataset.value=saved[i];
+  });
+} catch {}
+let current=0, editing=false, hideTimer, finger;
+for(const key of ['fade','drift','progress']) root.style.setProperty('--'+key,t[key]+'ms');
+root.style.setProperty('--lift',cfg.lift);
+$('.hot').hidden=!cfg.editor;
+const pageStyle=document.createElement('style');
+document.head.append(pageStyle);
+function layout(){
+  const [w,h]=cfg.ratios[ratio.value]||cfg.ratios['16:9'];
+  root.style.setProperty('--pw',w+'px');
+  root.style.setProperty('--ph',h+'px');
+  root.style.setProperty('--ratio',w/h);
+  pageStyle.textContent='@page{size:'+w+'px '+h+'px;margin:0}';
+  deck.removeAttribute('style');
+  if(!audit && ratio.value!=='auto'){
+    deck.style.width='min(100vw,'+100*w/h+'dvh)';
+    deck.style.height='min(100dvh,'+100*h/w+'vw)';
+  }
+}
+ratio.value=params.get('audit')||params.get('ratio')||cfg.ratio;
+if(!ratio.value) ratio.value='16:9';
+ratio.onchange=layout;
+layout();
+const plans=slides.map((s,i)=>{
+  const foot=document.createElement('footer');
+  foot.className='foot';
+  foot.innerHTML='<span>停车场管理系统　/　设计提案</span><span class="pg">'+pad(i+1)+' / '+pad(slides.length)+'</span>';
+  s.append(foot);
+  const items=all(cfg.collect,s);
+  const step=Number(s.dataset.auto)||Math.min(t.max,Math.max(t.min,Math.round(t.total/items.length)));
+  let delay=t.first;
+  return items.map(el=>{
+    el.classList.add('frag');
+    const entry={el,delay};
+    delay+=Math.round(step*(el.parentElement.matches('.cols')?t.lane:1));
+    return entry;
+  });
+});
+function finish(){
+  document.body.classList.add('static');
+  for(const a of deck.getAnimations({subtree:true})) if(a.effect.getTiming().iterations!==Infinity) a.finish();
+  for(const el of all('[data-value]')) el.textContent=el.dataset.value;
+}
+function reveal(el,delay){
+  el.animate([{opacity:0,transform:'translateY('+cfg.lift+') scale(.975)'},{opacity:1,transform:'none'}],
+    {duration:t.rise,delay,easing:cfg.easing,fill:'backwards'});
+  const bar=$('i',el);
+  if(bar) bar.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],
+    {duration:t.rise,delay,fill:'backwards',easing:cfg.easing,pseudoElement:'::before'});
+  const num=$('b[data-value]',el);
+  if(!num||!/^\d{1,5}$/.test(num.dataset.value))return;
+  const clock=el.animate([],{duration:t.count,delay});
+  function tick(){
+    const p=clock.effect.getComputedTiming().progress;
+    if(clock.playState==='finished'||clock.playState==='idle') return;
+    num.textContent=Math.round(Number(num.dataset.value)*(1-(1-(p||0))**3));
+    requestAnimationFrame(tick);
+  }
+  clock.onfinish=()=>num.textContent=num.dataset.value;
+  tick();
+}
+function go(i,play=false){
+  if(i<0||i>=slides.length||editing)return;
+  finish();
+  current=i;
+  const s=slides[i];
+  document.body.classList.toggle('static',!play||motion.matches||!cfg.animation);
+  slides.forEach(el=>{
+    el.classList.toggle('active',el===s);
+    el.inert=el!==s;
+  });
+  $('.progress').style.transform='scaleX('+((i+1)/slides.length)+')';
+  if(location.hash!=='#'+(i+1))history.replaceState(null,'','#'+(i+1));
+  if(play&&cfg.animation&&!motion.matches&&s.dataset.frag!=='none'){
+    cfg.intro.split(',').forEach((sel,j)=>{if($(sel,s))reveal($(sel,s),t.intro[j])});
+    plans[i].forEach(({el,delay})=>reveal(el,delay));
+  }
+}
+function toggle(){
+  if(editing)return;
+  overview.hidden=!overview.hidden;
+  deck.inert=!overview.hidden;
+  if(overview.hidden)return;
+  finish();
+  $('.grid').replaceChildren(...slides.map((s,i)=>{
+    const b=document.createElement('button');
+    b.innerHTML='<span>'+pad(i+1)+'</span>';
+    b.append($('.title',s).textContent);
+    b.style.animationDelay=Math.min(t.cap,t.cascade*i)+'ms';
+    b.onclick=()=>{toggle();go(i)};
+    return b;
+  }));
+}
+function edit(){
+  if(!cfg.editor||!overview.hidden)return;
+  finish();
+  editing=!editing;
+  document.body.classList.toggle('editing',editing);
+  $('.save').hidden=!editing;
+  fields.forEach(el=>editing?el.setAttribute('contenteditable','plaintext-only'):el.removeAttribute('contenteditable'));
+}
+function save(){
+  const copy=source.cloneNode(true);
+  all(cfg.editable,$('.deck',copy)).forEach((el,i)=>{
+    el.textContent=fields[i].textContent;
+    if(el.hasAttribute('data-value'))el.dataset.value=el.textContent;
+  });
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['<!doctype html>\n',copy.outerHTML],{type:'text/html;charset=utf-8'}));
+  a.download='parking.edited.html';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),t.hide);
+}
+async function fullscreen(){
+  try{
+    if(document.fullscreenElement)await document.exitFullscreen();
+    else await root.requestFullscreen();
+  }catch{
+    const notice=$('.notice');
+    notice.hidden=false;
+    setTimeout(()=>notice.hidden=true,t.hide*2);
+  }
+}
+function setup(){
+  const hashIndex=()=>Math.min(slides.length-1,Math.max(0,(parseInt(location.hash.slice(1))||1)-1));
+  go(hashIndex(),!location.hash);
+  window.onhashchange=()=>go(hashIndex());
+  motion.onchange=finish;
+  window.onbeforeprint=finish;
+  deck.oninput=e=>{
+    if(e.target.hasAttribute('data-value'))e.target.dataset.value=e.target.textContent;
+    try{localStorage.setItem(savedKey,JSON.stringify(fields.map(el=>el.textContent)))}catch{}
+  };
+  const forward=()=>go(current+1,true), back=()=>go(current-1);
+  $('#next').onclick=forward;
+  $('#prev').onclick=back;
+  $('#close').onclick=toggle;
+  $('#edit').onclick=edit;
+  $('.save').onclick=save;
+  deck.onclick=e=>{if(!editing&&!e.target.closest('button,a,select'))forward()};
+  deck.ontouchstart=e=>finger=e.touches[0];
+  deck.addEventListener('touchend',e=>{
+    if(!finger||editing)return;
+    const dx=e.changedTouches[0].clientX-finger.clientX;
+    if(Math.abs(dx)>Math.max(cfg.swipe,Math.abs(e.changedTouches[0].clientY-finger.clientY))){
+      e.preventDefault();
+      dx<0?forward():back();
+    }
+  },{passive:false});
+  window.onpointermove=()=>{
+    document.body.classList.add('awake');
+    clearTimeout(hideTimer);
+    hideTimer=setTimeout(()=>document.body.classList.remove('awake'),t.hide);
+  };
+  window.onkeydown=e=>{
+    const k=e.key.toLowerCase();
+    if((e.ctrlKey||e.metaKey)&&k==='s'&&editing){e.preventDefault();save();return}
+    if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+    if(editing){
+      if(k==='escape'||(k==='e'&&!e.target.isContentEditable))edit();
+      return;
+    }
+    if(!overview.hidden){
+      if(['escape','o'].includes(k))toggle();
+      return;
+    }
+    if(['enter',' '].includes(k)&&e.target.matches('button'))return;
+    const run={arrowright:forward,arrowdown:forward,' ':forward,pagedown:forward,enter:forward,
+      arrowleft:back,arrowup:back,pageup:back,backspace:back,home:()=>go(0),end:()=>go(slides.length-1),
+      a:finish,o:toggle,e:edit,f:fullscreen}[k];
+    if(typeof run==='function'){e.preventDefault();run()}
+  };
+}
+function inspect(){
+  document.body.classList.add('audit');
+  window.auditResults=slides.map((s,i)=>{
+    const page=s.getBoundingClientRect(),foot=$('.foot',s).getBoundingClientRect();
+    const errors=all(cfg.collect+',.title,.sub,.kicker,td,th,h3,p,.body',s).filter(el=>{
+      const r=el.getBoundingClientRect();
+      return r.left<page.left||r.right>page.right+1||r.top<page.top||r.bottom>Math.min(foot.top,page.bottom-40)+1||el.scrollWidth>el.clientWidth+1;
+    });
+    const line=pad(i+1)+' ['+ratio.value+'] '+(errors.length?'✗ '+errors.map(el=>el.className||el.tagName).join(','):'✓');
+    console.log(line);
+    return line;
+  });
+}
+if(audit)document.fonts.ready.then(inspect);
+else setup();
+</script>
+</body>
+</html>
