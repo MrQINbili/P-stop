@@ -1,0 +1,161 @@
+"""Exercise the actual CMD launcher on a disposable GitHub Windows runner."""
+
+import json
+import os
+import re
+import secrets
+import subprocess
+import sys
+import time
+from contextlib import contextmanager
+from http.cookiejar import CookieJar
+from pathlib import Path
+from urllib import error, request
+
+ROOT = Path(__file__).resolve().parents[1]
+API = ROOT / "services" / "api"
+STATE = API / ".pstop"
+SESSION = STATE / "running.bin"
+CONFIG = STATE / "connection.bin"
+
+
+def check_runner():
+    env = os.environ
+    if not (__debug__ and sys.platform == "win32" and env.get("GITHUB_ACTIONS") == "true"
+            and env.get("RUNNER_ENVIRONMENT") == "github-hosted" and env.get("RUNNER_OS") == "Windows"
+            and re.fullmatch(r"\(localdb\)\\PStop[a-f0-9]{32}", env.get("PSTOP_TEST_SERVER", ""), re.I)
+            and re.fullmatch(r"np:\\\\\.\\pipe\\LOCALDB#[a-f0-9]+\\tsql\\query", env.get("PSTOP_TEST_PIPE", ""), re.I)):
+        raise SystemExit("Expected the temporary Windows LocalDB instance created by this CI run.")
+    if CONFIG.exists() or SESSION.exists() or env.get("PSTOP_DB_CONNECTION"):
+        raise SystemExit("Refusing to reuse existing application state.")
+
+
+class NoRedirect(request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+class Browser:
+    def __init__(self, port):
+        if not isinstance(port, int) or not 1 <= port <= 65535:
+            raise RuntimeError("Invalid launcher port")
+        self.origin = f"http://127.0.0.1:{port}"
+        self.http = request.build_opener(request.ProxyHandler({}), NoRedirect(),
+                                         request.HTTPCookieProcessor(CookieJar()))
+
+    def api(self, path, body=None, token=None):
+        headers = {"Origin": self.origin, "X-PStop-Request": "1", "Content-Type": "application/json"}
+        if token:
+            headers["X-Setup-Token"] = token
+        data = None if body is None else json.dumps(body).encode()
+        req = request.Request(self.origin + "/api/" + path, data, headers)
+        with self.http.open(req, timeout=120) as response:
+            return json.load(response)
+
+
+@contextmanager
+def command():
+    # Use the exact child PID only. A timed out second launch must not leave a server behind.
+    system = Path(os.environ["SystemRoot"]) / "System32"
+    child = subprocess.Popen(
+        [system / "cmd.exe", "/d", "/c", "一键启动.cmd"], cwd=ROOT,
+        env={**os.environ, "PSTOP_NO_BROWSER": "1", "PYTHONUTF8": "1"},
+        stdin=subprocess.DEVNULL,
+    )
+    try:
+        yield child
+    finally:
+        if child.poll() is None:
+            subprocess.run(
+                [system / "taskkill.exe", "/PID", str(child.pid), "/T", "/F"],
+                check=True, timeout=30, stdout=subprocess.DEVNULL,
+            )
+            child.wait(timeout=30)
+
+
+def wait_ready(child, previous):
+    from local_settings import read_private
+
+    deadline = time.monotonic() + 150
+    while time.monotonic() < deadline:
+        if child.poll() is not None:
+            raise RuntimeError(f"Launcher exited during startup (exit {child.returncode})")
+        try:
+            if SESSION.read_bytes() != previous:
+                state = read_private(SESSION)
+                browser = Browser(state["port"])
+                with browser.http.open(browser.origin + "/", timeout=5) as page:
+                    assert b'id="app"' in page.read(), "Missing Vue application shell"
+                return browser, state["fragment"]
+        except (FileNotFoundError, PermissionError, error.URLError, TimeoutError):
+            # The launcher publishes the private session just before Uvicorn starts listening.
+            pass
+        time.sleep(0.25)
+    raise TimeoutError("No new usable launcher session within 150 seconds")
+
+
+def configure(browser, fragment, admin, password):
+    from local_settings import read_private
+
+    assert fragment.startswith("#setup=")
+    token = fragment.removeprefix("#setup=")
+    assert browser.api("setup").get("locked") is True
+    assert browser.api("setup", token=token)["required"] is True
+    form = {"database": "PStopCI_" + secrets.token_hex(8), "server": os.environ["PSTOP_TEST_SERVER"]}
+    try:
+        probe = browser.api("setup", form, token)
+    except error.HTTPError as exc:
+        if exc.code != 400:
+            raise
+        print("LocalDB instance name probe failed; retrying the local pipe", flush=True)
+        form["server"] = os.environ["PSTOP_TEST_PIPE"]
+        probe = browser.api("setup", form, token)
+    assert probe == {"needs_admin": True} and not CONFIG.exists(), "Unexpected first-run probe"
+    print("Launcher: create dedicated database and first administrator", flush=True)
+    result = browser.api("setup", {**form, "admin_name": admin, "admin_password": password}, token)
+    assert result == {"required": False}
+    saved = read_private(CONFIG)
+    assert saved["database"] == form["database"] and saved["server"] == form["server"]
+    assert not saved.get("sql_user") and "admin_password" not in saved and "admin_name" not in saved
+    assert browser.api("setup") == {"required": False} and browser.api("health")["ok"]
+
+
+def main():
+    check_runner()
+    sys.path.insert(0, str(API))
+    admin = "ci-admin-" + secrets.token_hex(6)
+    password = secrets.token_urlsafe(32)
+    # Never write these child-only variables into the runner's shared environment file.
+    env = dict(os.environ, PSTOP_E2E_ADMIN=admin, PSTOP_E2E_PASSWORD=password, PYTHONUTF8="1")
+
+    print("Launcher: start with no saved configuration", flush=True)
+    with command() as child:
+        browser, fragment = wait_ready(child, None)
+        configure(browser, fragment, admin, password)
+        session = SESSION.read_bytes()
+        print("Launcher: second double-click must reuse the original process", flush=True)
+        with command() as another:
+            assert another.wait(timeout=90) == 0
+        assert child.poll() is None and SESSION.read_bytes() == session
+        subprocess.run([sys.executable, "tools/test-windows-api.py"], cwd=ROOT, check=True,
+                       env=dict(env, PSTOP_E2E_URL=browser.origin), timeout=300)
+
+    print("Launcher: restart, restore DPAPI configuration and verify retained data", flush=True)
+    with command() as child:
+        browser, fragment = wait_ready(child, session)
+        assert fragment == "" and browser.api("setup") == {"required": False}
+        assert browser.api("auth/login", {"username": admin, "password": password})["role_code"] == "ADMIN"
+        assert any(area["area_code"] == "API-E2E" for area in browser.api("areas"))
+        browser.api("auth/logout", {})
+        print("Launcher: live browser checks", flush=True)
+        subprocess.run(["node", "apps/admin/tests/live.mjs"], cwd=ROOT, check=True,
+                       env=dict(env, PSTOP_E2E_URL=browser.origin), timeout=300)
+    print("PASS - Windows startup, setup, restart, retention, API and UI")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except error.HTTPError as exc:
+        # No redirects, request bodies, passwords, tokens or server responses in CI diagnostics.
+        raise SystemExit(f"Local application returned HTTP {exc.code} at {exc.url.split('/')[-1]}") from None
