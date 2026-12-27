@@ -6,7 +6,7 @@
 
 ## 克隆后直接使用
 
-- 双击 [成品里的答辩稿](成品/停车场管理系统.html) 离线放映，全套 38 页。方向键翻页，O 打开目录，A 全显，E 编辑，Ctrl 或 Cmd 加 S 导出副本。
+- 双击 [成品里的答辩稿](成品/停车场管理系统.html) 离线放映，全套 26 页。第 2 页可直接选择章节，第 9 页可打开完整 E-R 图。方向键翻页，O 打开目录，A 全显，E 编辑，Ctrl 或 Cmd 加 S 导出副本。
 - [逐页高清图片](成品/逐页图片/)按页码排列。[功能模块图](成品/逐页图片/04.png)、[停车流程](成品/逐页图片/05.png)、[部署架构](成品/逐页图片/07.png)和[独立 E-R 图](成品/停车场ER图.png)可用于报告。
 - Windows 安装 Microsoft sqlcmd 后，双击[验收数据库.cmd](验收数据库.cmd)，输入 SQL Server 2025 实例与专用新空库名。使用 Windows 集成认证。请先读[运行与回退说明](docs/本机开发.md)。
 - [数据库对象与调用约定](docs/数据模型.md)列出全部视图、函数和存储过程。源码静态检查与 Windows 实测状态见[项目现状](docs/未完成事项.md)。
@@ -75,6 +75,7 @@
 ```sh
 cd tools
 npm install --no-save --package-lock=false playwright-core@1.58.2
+node export_slides.cjs --check
 node export_slides.cjs
 ```
 
