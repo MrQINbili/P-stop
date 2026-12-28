@@ -257,6 +257,28 @@ def test_student_routes_and_submission_use_session_actor(client, db):
     assert db.calls[-1] == ("EXEC dbo.usp_SubmitChange ?,?,?,?,?", (1, "SUSPEND", None, "申请休学", 1))
 
 
+@pytest.mark.parametrize(("valid", "duplicate", "status"), [
+    (True, False, 200), (False, False, 422), (True, True, 409),
+])
+def test_semester_correction_keeps_registration_record(client, db, valid, duplicate, status):
+    db.replies = [[{"student_id": 5}], [{"registration_id": 7}],
+                  [{"semester_id": 6}] if valid else []]
+    if valid:
+        db.replies.append([{"registration_id": 8}] if duplicate else [])
+    if status == 200:
+        db.replies.append([])
+    result = client.patch("/api/students/5", json={
+        "student_name": "测试学生", "gender": "F", "registration_id": 7, "semester_id": 6,
+    })
+    assert result.status_code == status
+    updates = [(sql, args) for sql, args in db.calls if sql.startswith("UPDATE dbo.Registration")]
+    if status == 200:
+        assert updates == [("UPDATE dbo.Registration SET semester_id=? WHERE registration_id=?", (6, 7))]
+        assert db.audits[0][1:4] == ("REGISTRATION_UPDATE", "Registration", 7)
+    else:
+        assert updates == [] and db.audits == []
+
+
 def test_approval_and_student_history(client, db):
     db.replies = [[{"request_id": 8, "status": "APPROVED"}], [{"student_id": 7}], [], [{"request_id": 8}]]
     assert client.post("/api/changes/8/review", json=REVIEW).json()["status"] == "APPROVED"

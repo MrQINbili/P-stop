@@ -66,7 +66,7 @@ function save(){
   </form>
   <Load :loading="loading" :error="error" @retry="refresh" :empty="!data?.items.length" hint="暂无匹配的学生档案">
    <div class="table-wrap"><table>
-    <thead><tr><th>学号</th><th>姓名</th><th>院系 / 专业</th><th>班级</th><th>学籍状态</th><th>学期</th><th>操作</th></tr></thead>
+    <thead><tr><th>学号</th><th>姓名</th><th>院系 / 专业</th><th>班级</th><th>学籍状态</th><th>最近注册学期</th><th>操作</th></tr></thead>
     <tbody><tr v-for="s in data?.items" :key="s.student_id">
      <td>{{s.student_no}}</td><td>{{s.student_name}}</td>
      <td>{{s.department_name}}<br><small>{{s.major_name}}</small></td><td>{{s.entry_year}} 级 · {{s.class_name}}</td>
@@ -74,7 +74,7 @@ function save(){
      <td>{{s.semester_name || '学期未分配'}}</td>
      <td><div class="actions">
       <button class="link" @click="open('detail',s)">详情</button>
-      <button v-if="s.semester_id || s.status!=='ACTIVE'" class="link" @click="open('edit',s)">编辑</button>
+      <button class="link" @click="open('edit',s)">编辑</button>
       <RouterLink v-if="s.status==='ACTIVE' && !s.semester_id" :to="{path:'/registrations',query:{id:s.student_id}}">注册</RouterLink>
       <RouterLink v-if="s.pending_request_id" :to="{path:'/changes',query:{q:s.student_no}}">待审核</RouterLink>
       <RouterLink v-else-if="['ACTIVE','SUSPENDED'].includes(s.status)" :to="{path:'/changes',query:{id:s.student_id}}">申请异动</RouterLink>
