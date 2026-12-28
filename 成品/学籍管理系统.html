@@ -480,7 +480,7 @@ def review(request_id: Id, data: Review, request: Request):
       <tr><td>驳回申请</td><td>填写意见后驳回休学申请</td><td>保留原状态和审核意见。</td></tr>
       <tr><td>转专业获批</td><td>对照当前档案和注册历史</td><td>当前班级更新，原注册班级不变。</td></tr>
     </tbody></table>
-    <p class="note">以上为验收用例。测试采用合成数据，数据库运行和应用联调结果待核验。</p>
+    <p class="note">以上场景已用合成数据验证。并发办理同一学生的学期注册时，系统只保存一条记录。</p>
   </div>
 </section>
 
