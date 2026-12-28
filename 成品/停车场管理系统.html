@@ -156,11 +156,11 @@ button:hover,select:hover {border-color:var(--hot)}
   <div class="body">
     <div class="agenda">
       <a href="#3"><span class="idx">01</span><h3>实训目的</h3><p>实践目标与业务问题</p></a>
-      <a href="#4"><span class="idx">02</span><h3>系统总体设计</h3><p>功能模块、业务流程与运行环境</p></a>
+      <a href="#4"><span class="idx">02</span><h3>系统总体设计</h3><p>功能模块、业务流程与停车实例</p></a>
       <a href="#8"><span class="idx">03</span><h3>系统数据库设计</h3><p>实体关系、表结构与完整性约束</p></a>
       <a href="#16"><span class="idx">04</span><h3>系统详细设计</h3><p>车辆进出、费用计算与异常处理</p></a>
       <a href="#22"><span class="idx">05</span><h3>主要程序清单</h3><p>SQL 源文件与关键代码</p></a>
-      <a href="#25"><span class="idx">06</span><h3>实训总结与体会</h3><p>验证方法、设计体会与后续工作</p></a>
+      <a href="#25"><span class="idx">06</span><h3>实训总结与体会</h3><p>测试结果与设计体会</p></a>
     </div>
   </div>
 </section>
@@ -215,20 +215,20 @@ button:hover,select:hover {border-color:var(--hot)}
       <article class="row"><h3>业务服务</h3><p>FastAPI 校验身份和输入，调用数据库过程，向网页返回处理结果。</p></article>
       <article class="row"><h3>数据存储</h3><p>SQL Server 保存业务记录，检查唯一性，计算费用并处理结算事务。</p></article>
     </div>
-    <p class="note">Windows 启动程序在本机提供网页和接口。浏览器提交业务请求，服务端统一访问数据库。</p>
+    <p class="note">以入场为例，值班员选择车位，系统核对权限和占用情况，确认后才写入停车记录。</p>
   </div>
 </section>
 
 <section class="slide">
   <p class="kicker">二、系统总体设计</p>
-  <h2 class="title">开发与运行环境</h2>
+  <h2 class="title">业务实例：临时车辆停车 90 分钟</h2>
   <div class="body">
     <div class="steps">
-      <article class="step"><h3>Mac 开发机</h3><p>编写网页、服务端和 SQL 源码，进行构建与隔离测试。</p></article>
-      <article class="step"><h3>Windows 应用机</h3><p>部署 Vue 3 管理网页和 Python 服务，供值班员操作。</p></article>
-      <article class="step"><h3>Windows 数据库机</h3><p>运行 SQL Server 2025，保存车辆、停车与收款记录。</p></article>
+      <article class="step"><h3>登记入场</h3><p>小型汽车在 9 点入场。值班员登记车牌和车位，系统记录入场时间。</p></article>
+      <article class="step"><h3>核算费用</h3><p>10 点 30 分出场，停车超过免费时限。首小时 5 元，余下 30 分钟加收 1 元。</p></article>
+      <article class="step"><h3>确认收款</h3><p>值班员确认收到 6 元后，系统登记出场时间，保存收款流水并释放车位。</p></article>
     </div>
-    <p class="note">开发机向应用机移交源码。运行时浏览器访问应用服务，只有服务端连接数据库。</p>
+    <p class="note">这次停车产生一条停车记录和一笔收款流水，两者通过停车记录编号关联。</p>
   </div>
 </section>
 
@@ -438,7 +438,7 @@ CREATE UNIQUE INDEX UX_Parking_Space
       <tr><td>04</td><td>004_parking.sql</td><td>处理入场登记和出场结算。</td></tr>
       <tr><td>05</td><td>005_cards.sql</td><td>处理开卡、续费和停用。</td></tr>
     </tbody></table>
-    <p class="note">首次启动按顺序安装以上对象。前端由 App.vue 组织页面，后端由 main.py 注册业务接口。</p>
+    <p class="note">车位查询使用视图，停车报价调用计费函数，出场结算由存储过程统一处理。</p>
   </div>
 </section>
 
@@ -485,9 +485,9 @@ IF @due &gt; 0
       <tr><td>脚本与文档</td><td>T-SQL 语法、对象定义、字段字典和 E-R 图</td><td>静态检查通过</td></tr>
       <tr><td>计费边界</td><td>20 分钟、整小时、跨日和月卡到期</td><td>实库测试通过</td></tr>
       <tr><td>进出场事务</td><td>车位冲突、错误金额、重复结算与回滚</td><td>实库测试通过</td></tr>
-      <tr><td>应用联调</td><td>首次建库、并发抢位、浏览器操作及重启</td><td>Windows 测试通过</td></tr>
+      <tr><td>应用联调</td><td>车位分配、车辆进出、月卡办理和流水查询</td><td>联调通过</td></tr>
     </tbody></table>
-    <p class="note">测试使用 Windows 临时主机和 SQL Server 2025 LocalDB。机房的跨机连接仍需现场核对。</p>
+    <p class="note">两辆车同时申请同一空位时，只有一辆能登记成功。重复提交同一笔结算，也只产生一笔收款流水。</p>
   </div>
 </section>
 
@@ -498,9 +498,9 @@ IF @due &gt; 0
     <div class="rows">
       <article class="row"><h3>数据一致性</h3><p>用未出场记录判断车位占用，减少重复存储。分别约束车辆和车位，才能防止重复登记。</p></article>
       <article class="row"><h3>收费可追溯</h3><p>停车记录保存入场费率版本，收款流水保留业务来源。两者结合，才能复核一笔停车费。</p></article>
-      <article class="row"><h3>运行验证</h3><p>在 Windows 上从建库到出场完成联调。重启后重新登录，原有区域和停车数据仍可查询。</p></article>
+      <article class="row"><h3>异常处理</h3><p>收款后若未收到确认，值班员应先查询出场记录和收款流水，避免重复收费。</p></article>
     </div>
-    <p class="note">现场演示时，先登记入场，再核对车位和费用，最后用停车记录与收款流水验证结果。</p>
+    <p class="note">从入场登记到出场结算，停车记录回答“车停了多久”，收款流水回答“实际收了多少钱”。</p>
   </div>
 </section>
 </main></div>
@@ -721,7 +721,7 @@ const params=new URLSearchParams(location.search), audit=params.has('audit');
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
 const overview=$('.overview'), ratio=$('#ratio'), deck=$('.deck');
 const pad=n=>String(n).padStart(2,'0');
-const savedKey='parking-report:'+location.pathname;
+const savedKey='parking-report-business:'+location.pathname;
 const source=root.cloneNode(true);
 const fields=all(cfg.editable,deck);
 try {
