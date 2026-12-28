@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '..');
 const out = path.join(root, '成品');
 const images = path.join(out, '逐页图片');
-const deck = path.join(out, '停车场管理系统.html');
+const deck = path.join(out, '学籍管理系统.html');
 const source = path.join(root, 'slides/deck.html');
 const viewport = { width: 1920, height: 1080 };
 
@@ -132,11 +132,11 @@ async function exportSlides() {
     }
     assert.equal(seen.size, count);
     assert.equal((await fs.readdir(images)).filter(s => /^\d+\.png$/.test(s)).length, count);
-    const diagram = path.join(root, 'docs/停车场ER图.svg');
+    const diagram = path.join(root, 'docs/学籍ER图.svg');
     await page.setViewportSize({ width: 3600, height: 2600 });
     await page.goto(pathToFileURL(diagram).href);
     await page.evaluate(() => document.fonts.ready);
-    await page.screenshot({ path: path.join(out, '停车场ER图.png') });
+    await page.screenshot({ path: path.join(out, '学籍ER图.png') });
     assert.deepEqual(errors, []);
     console.log(count, 'unique slides, 1920x1080; ER diagram, 3600x2600');
   } finally {

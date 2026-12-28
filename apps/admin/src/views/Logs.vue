@@ -9,15 +9,15 @@ import Pager from '../components/Pager.vue'
 
 const {data, loading, error, refresh, page, size} = useList<Log>('/logs')
 const actions:Record<string,string> = {
-  ENTRY:'车辆入场', EXIT:'车辆出场', VEHICLE_CREATE:'车辆建档',
-  AREA_CREATE:'新增区域', AREA_UPDATE:'编辑区域', SPACE_CREATE:'新建车位', SPACE_UPDATE:'调整车位',
-  TYPE_CREATE:'新增车型', RULE_PUBLISH:'发布费率', PACKAGE_CREATE:'新增套餐', PACKAGE_UPDATE:'调整套餐',
-  CARD_ISSUE:'办理月卡', CARD_RENEW:'续费月卡', CARD_DISABLE:'停用月卡',
+  STUDENT_CREATE:'学生建档',STUDENT_UPDATE:'档案更正',REGISTER:'学期注册',
+  CHANGE_SUBMIT:'异动申请',CHANGE_APPROVE:'审批通过',CHANGE_REJECT:'审批驳回',
+  DEPARTMENT_CREATE:'新增院系',DEPARTMENT_UPDATE:'更正院系',MAJOR_CREATE:'新增专业',MAJOR_UPDATE:'更正专业',
+  CLASS_CREATE:'新增班级',CLASS_UPDATE:'更正班级',SEMESTER_CREATE:'新增学期',SEMESTER_UPDATE:'更正学期',
   PASSWORD_CHANGE:'修改密码', USER_CREATE:'新增用户', USER_UPDATE:'编辑用户',
 }
 const targets:Record<string,string> = {
-  ParkingArea:'区域', Space:'车位', CardPackage:'套餐', MonthlyCard:'月卡', CardTerm:'月卡权益',
-  ChargingRule:'费率', SysUser:'用户', Vehicle:'车辆', VehicleType:'车型', ParkingRecord:'停车记录',
+  Department:'院系',Major:'专业',ClassGroup:'班级',Semester:'学期',
+  Student:'学生',Registration:'学期注册',ChangeRequest:'学籍异动',SysUser:'用户',
 }
 </script>
 <template>

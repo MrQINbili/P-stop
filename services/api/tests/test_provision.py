@@ -9,23 +9,23 @@ import pytest
 import provision as p
 from app.security import verify_password
 
-SERVER = r"(localdb)\PStopTest"
+SERVER = r"(localdb)\CampusTest"
 PIPE = r"np:\\.\pipe\LOCALDB#F365A78E\tsql\query"
-ADMIN = {"admin_name": "值班负责人", "admin_password": "for-tests-only"}
+ADMIN = {"admin_name": "学籍负责人", "admin_password": "for-tests-only"}
 
 
 def test_connection_options():
-    integrated = p.make_connection(r"server\SQLEXPRESS", "P-stop")
+    integrated = p.make_connection(r"server\SQLEXPRESS", "Campus")
     assert "Trusted_Connection=yes" in integrated and "Encrypt=yes" in integrated
     assert "TrustServerCertificate=no" in integrated
-    credentials = p.make_connection("tcp:server,1433", "停车场", "a;b", "x};Trusted_Connection=yes;", True)
+    credentials = p.make_connection("tcp:server,1433", "学籍系统", "a;b", "x};Trusted_Connection=yes;", True)
     assert "UID={a;b};PWD={x}};Trusted_Connection=yes;};Encrypt=yes;TrustServerCertificate=yes;" in credentials
     for instance in (SERVER, PIPE):
-        assert "Encrypt=no" in p.make_connection(instance, "停车场")
+        assert "Encrypt=no" in p.make_connection(instance, "学籍系统")
 
 
 @pytest.mark.parametrize("values", [
-    ("host;Encrypt=no", "PStop"), ("host", "PStop]"), ("host", "x;foo"), ("host", "x\n"),
+    ("host;Encrypt=no", "Campus"), ("host", "Campus]"), ("host", "x;foo"), ("host", "x\n"),
     ("host,0", "x"), ("host,65536", "x"), (r"np:\\remote\pipe\q", "x"),
     ("host", "x", "uid"), ("host", "x", "", "password"), ("host", "x", "uid", "p\0x"),
     ("host", "x", "", "", "false"), (SERVER, "x", "uid", "password"),
@@ -48,7 +48,7 @@ def test_other_versions_do_not_initialize():
     db = Mock()
     db.one.return_value = {"db_id": None, "major": 16}
     with pytest.raises(p.ProvisionError, match="SQL Server 2025"):
-        p._ensure_database(db, SERVER, "Parking", True)
+        p._ensure_database(db, SERVER, "Campus", True)
     db.query.assert_not_called()
 
 
@@ -56,19 +56,19 @@ def test_no_creation_on_probe_and_no_credentials_in_error(monkeypatch):
     db = Mock()
     db.one.return_value = {"db_id": None, "major": 17, "local_db": 0}
     with pytest.raises(p.NeedsAdmin):
-        p._ensure_database(db, "host", "PStop", False)
+        p._ensure_database(db, "host", "Campus", False)
     db.query.assert_not_called()
-    p._ensure_database(db, "host", "PStop", True)
-    db.query.assert_called_once_with("CREATE DATABASE [PStop]")
+    p._ensure_database(db, "host", "Campus", True)
+    db.query.assert_called_once_with("CREATE DATABASE [Campus]")
     monkeypatch.setattr(p, "_session", Mock(side_effect=Exception("sensitive")))
     with pytest.raises(p.ProvisionError) as exc:
-        p.provision("host", "PStop", "uid", "sensitive")
+        p.provision("host", "Campus", "uid", "sensitive")
     assert "sensitive" not in str(exc.value)
 
 
 def test_contract_matches_dictionary():
     scripts = p._sources()
-    assert len(scripts) == 20
+    assert len(scripts) == 14
     assert not any(re.search(r"(?im)^GO$|\b(?:DROP|DELETE|COMMIT|ROLLBACK)\s", s)
                    for s in scripts[:1])
     assert not any(re.search(r"(?im)^GO$", s) for s in scripts)
@@ -85,14 +85,14 @@ def test_contract_matches_dictionary():
     for script in scripts[1:]:
         for name in re.findall(r"CREATE OR ALTER \w+ dbo\.(\w+)", script):
             kind = {"usp": "P", "fn": "FN", "v": "V"}[name.split("_")[0]]
-            objects.append(dict(name=name, owner_name="dbo", kind="IF" if name == "fn_ParkingQuote" else kind))
-    assert len(columns) == 77 and len(objects) == 28
+            objects.append(dict(name=name, owner_name="dbo", kind=kind))
+    assert len(columns) == 60 and len(objects) == 19
     db = Mock()
     indexes = [dict(name=k, tbl=t) for k, t in re.findall(r"INDEX (\w+) ON dbo\.\[(\w+)\]", dictionary)]
-    assert len(indexes) == 8
+    assert len(indexes) == 4
     db.query.side_effect = [columns, indexes]
-    db.one.return_value = {"fk": 21, "ck": 17, "uq": 29}
-    assert len(p._validate(db, objects, scripts)) == 13
+    db.one.return_value = {"fk": 15, "ck": 14, "uq": 23}
+    assert len(p._validate(db, objects, scripts)) == 10
     for wrong in [objects[:-1], [dict(objects[0], owner_name="other"), *objects[1:]]]:
         with pytest.raises(p.ProvisionError):
             p._validate(db, wrong, scripts)
@@ -129,7 +129,7 @@ def test_partial_and_foreign_databases_not_touched(sessions):
     _, target = sessions
     target.query.side_effect = [[], [dict(name="UserAccount", kind="U", owner_name="dbo")]]
     with pytest.raises(p.ProvisionError, match="不是完整"):
-        p.provision(SERVER, "PStop", **ADMIN)
+        p.provision(SERVER, "Campus", **ADMIN)
     assert target.query.call_count == 2
 
 
@@ -138,7 +138,7 @@ def test_partial_and_foreign_databases_not_touched(sessions):
 def test_invalid_admin_prevents_database_creation(sessions, name, password):
     master, target = sessions
     with pytest.raises(p.ProvisionError):
-        p.provision(SERVER, "PStop", admin_name=name, admin_password=password)
+        p.provision(SERVER, "Campus", admin_name=name, admin_password=password)
     master.one.assert_not_called()
     target.query.assert_not_called()
 
@@ -150,23 +150,24 @@ def test_probe_then_seed_then_restart(sessions, monkeypatch):
     # 首次空库不提供管理员时，只探测并退出。
     target.query.side_effect = [[], []]
     with pytest.raises(p.NeedsAdmin):
-        p.provision(SERVER, "PStop")
+        p.provision(SERVER, "Campus")
     assert target.query.call_count == 2
     target.reset_mock()
     target.query.side_effect = [[], [], *([[]] * len(scripts)), [{}], [], [], []]
-    connection = p.provision(SERVER, "PStop", **ADMIN)
+    connection = p.provision(SERVER, "Campus", **ADMIN)
     assert ADMIN["admin_password"] not in connection
     seed, login, digest = target.query.call_args.args
     assert login == ADMIN["admin_name"] and verify_password(digest, ADMIN["admin_password"])
-    assert "小型汽车" in seed and "20,60,5.00,60,1.00,1440,28.00" in seed
-    assert "INSERT dbo.Space" not in seed and "INSERT dbo.CardPackage" not in seed
+    assert "'ADMIN'" in seed and "'REGISTRAR'" in seed
+    assert len(re.findall(r"INSERT dbo", seed)) == 2
+    assert "INSERT dbo.Student" not in seed
     # 即使重复传管理员信息也不得覆盖已有账号或重新运行种子。
     target.reset_mock()
     target.query.side_effect = [[], [{}], [{}], [{}]]
-    assert p.provision(SERVER, "PStop", **ADMIN) == connection
+    assert p.provision(SERVER, "Campus", **ADMIN) == connection
     assert target.query.call_count == 4
     for rows, error in (([], p.NeedsAdmin), ([{}], p.ProvisionError)):
         target.query.side_effect = [[], [{}], [], rows]
         with pytest.raises(error) as failed:
-            p.provision(SERVER, "PStop")
+            p.provision(SERVER, "Campus")
         assert type(failed.value) is error

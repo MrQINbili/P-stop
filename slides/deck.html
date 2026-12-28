@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>停车场管理系统 · 数据库系统原理专业实践周</title>
+<title>大学学籍管理系统 · 数据库系统原理专业实践周</title>
 <style>
 :root {
   --font:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
@@ -70,14 +70,6 @@ th {font-weight:650;background:var(--tint);border-top:2px solid var(--blue)}
 td:first-child {font-weight:600;color:var(--blue);white-space:nowrap}
 .compact td,.compact th {padding-block:.51em}
 .ident td:first-child,.schema td:nth-child(2),.files td:nth-child(2) {font:500 .96em/1.42 var(--mono)}
-.money td:nth-child(2),.money th:nth-child(2) {text-align:right;padding-right:2em;font-weight:650}
-.money td:first-child {width:27%}
-.charges {display:flex;flex-direction:column;gap:1.6em}
-.track {display:grid;grid-template-columns:9em 1fr 4.5em;gap:1.1em;align-items:center;font-size:1.19em}
-.track b {font-weight:500}
-.track strong {font-weight:650;text-align:right;color:var(--blue)}
-.track i {height:.95em;background:var(--tint)}
-.track i::before {content:"";display:block;height:100%;width:var(--score);background:var(--blue);transform-origin:left}
 .entities {display:flex;align-items:center;gap:var(--gap)}
 .entity {flex:1;text-align:center;border:1px solid var(--line)}
 .entity h3 {padding:.72em .4em;background:var(--tint);color:var(--blue)}
@@ -145,8 +137,8 @@ button:hover,select:hover {border-color:var(--hot)}
 <section class="slide cover">
   <div class="body">
     <p class="kicker">数据库系统原理课程专业实践周</p>
-    <h1 class="title">停车场管理系统</h1>
-    <p class="sub">基于 SQL Server 的数据库设计与实现</p>
+    <h1 class="title">大学学籍管理系统</h1>
+    <p class="sub">学生建档、学期注册与学籍异动</p>
   </div>
 </section>
 
@@ -155,12 +147,12 @@ button:hover,select:hover {border-color:var(--hot)}
   <h2 class="title">汇报提纲</h2>
   <div class="body">
     <div class="agenda">
-      <a href="#3"><span class="idx">01</span><h3>实训目的</h3><p>实践目标与业务问题</p></a>
-      <a href="#4"><span class="idx">02</span><h3>系统总体设计</h3><p>功能模块、业务流程与停车实例</p></a>
-      <a href="#8"><span class="idx">03</span><h3>系统数据库设计</h3><p>实体关系、表结构与完整性约束</p></a>
-      <a href="#16"><span class="idx">04</span><h3>系统详细设计</h3><p>车辆进出、费用计算与异常处理</p></a>
-      <a href="#22"><span class="idx">05</span><h3>主要程序清单</h3><p>SQL 源文件与关键代码</p></a>
-      <a href="#25"><span class="idx">06</span><h3>实训总结与体会</h3><p>测试结果与设计体会</p></a>
+      <a href="#3"><span class="idx">01</span><h3>实训目的</h3><p>业务问题与设计目标</p></a>
+      <a href="#4"><span class="idx">02</span><h3>系统总体设计</h3><p>功能模块、角色与办理流程</p></a>
+      <a href="#8"><span class="idx">03</span><h3>系统数据库设计</h3><p>实体关系、表结构与完整性</p></a>
+      <a href="#16"><span class="idx">04</span><h3>系统详细设计</h3><p>建档、注册与异动审核</p></a>
+      <a href="#22"><span class="idx">05</span><h3>主要程序清单</h3><p>核心源文件和关键 SQL</p></a>
+      <a href="#25"><span class="idx">06</span><h3>实训总结与体会</h3><p>验证方法与设计体会</p></a>
     </div>
   </div>
 </section>
@@ -169,10 +161,10 @@ button:hover,select:hover {border-color:var(--hot)}
   <p class="kicker">一、实训目的</p>
   <h2 class="title">实训目标与业务问题</h2>
   <div class="body">
-    <p class="lead">一辆车从入场到离场，系统需要保存哪些信息？</p><div class="rows">
-      <article class="row"><h3>需求分析</h3><p>从值班员登记、收费和对账的操作中，找出需要保存的数据。</p></article>
-      <article class="row"><h3>数据库设计</h3><p>用实体关系图描述车辆、车位和停车记录，确定主键、外键与约束。</p></article>
-      <article class="row"><h3>程序设计</h3><p>用 SQL Server 实现计费与结算，设计测试验证重复入场和重复收费等问题。</p></article>
+    <p class="lead">学生转专业后，本学期的注册记录应当显示哪个班级？</p><div class="rows">
+      <article class="row"><h3>需求分析</h3><p>区分学生当前班级和注册时的班级，明确两种查询分别需要哪些数据。</p></article>
+      <article class="row"><h3>数据库设计</h3><p>建立学生、班级、学期与异动申请之间的联系，用约束防止重复登记。</p></article>
+      <article class="row"><h3>程序实现</h3><p>把提交与审核分开，核对身份、学籍状态及目标班级，记录处理经过。</p></article>
     </div>
   </div>
 </section>
@@ -181,249 +173,249 @@ button:hover,select:hover {border-color:var(--hot)}
   <p class="kicker">二、系统总体设计</p>
   <h2 class="title">系统功能模块</h2>
   <div class="body">
-    <h3 class="branch">停车场管理系统</h3>
+    <h3 class="branch">学籍管理系统</h3>
     <div class="tree">
-      <article class="point"><h3>车辆与车位</h3><p>登记车辆档案，维护区域和车位状态。</p></article>
-      <article class="point"><h3>入场与出场</h3><p>分配空位，记录进出时间和经办人。</p></article>
-      <article class="point"><h3>计费与月卡</h3><p>按费率计算停车费，核对月卡有效期。</p></article>
-      <article class="point"><h3>权限与对账</h3><p>限制操作权限，按收款流水核对收入。</p></article>
+      <article class="point"><h3>教学基础数据</h3><p>维护院系、专业、行政班和学期。</p></article>
+      <article class="point"><h3>学生档案</h3><p>建立学籍档案，查询学生当前归属。</p></article>
+      <article class="point"><h3>注册与异动</h3><p>办理学期注册，提交并审核异动申请。</p></article>
+      <article class="point"><h3>统计与审计</h3><p>核对名册和办理历史，追溯经办人。</p></article>
     </div>
-    <p class="note">系统面向单个停车场，允许按区域管理车位。值班员负责登记与收款，管理员维护基础资料。</p>
+    <p class="note">业务范围参考《郑州大学普通本科生学籍管理规定》。本项目用于课程实训，审批步骤按教学需要简化。</p>
   </div>
 </section>
 
 <section class="slide">
   <p class="kicker">二、系统总体设计</p>
-  <h2 class="title">车辆进出场流程</h2>
+  <h2 class="title">从入学建档到学籍异动</h2>
   <div class="body">
     <div class="steps">
-      <article class="step"><h3>查询空位</h3><p>排除维修、停用和已有车辆的车位。</p></article>
-      <article class="step"><h3>登记入场</h3><p>输入车牌，分配车位，记录入场时间。</p></article>
-      <article class="step"><h3>核算费用</h3><p>读取入场费率，扣除月卡覆盖的时间。</p></article>
-      <article class="step"><h3>确认出场</h3><p>确认收款或免费依据，记录出场时间并释放车位。</p></article>
+      <article class="step"><h3>建立档案</h3><p>按学号识别学生，确定入学日期和初始班级。</p></article>
+      <article class="step"><h3>办理注册</h3><p>选择学期，保存办理时的班级和经办人。</p></article>
+      <article class="step"><h3>提交申请</h3><p>选择异动类型并填写原因，必要时选择目标班。</p></article>
+      <article class="step"><h3>独立审核</h3><p>管理员核对申请。通过后更新档案，驳回则维持原状。</p></article>
     </div>
-    <p class="note">一次停车只生成一条停车记录。车辆再次入场时，系统新增记录并保留上次停车历史。</p>
+    <p class="note">建档只需一次。学期注册按学期办理，异动仅在学籍或班级需要变更时提出。</p>
   </div>
 </section>
 
 <section class="slide">
   <p class="kicker">二、系统总体设计</p>
-  <h2 class="title">系统分层与职责</h2>
+  <h2 class="title">谁负责登记，谁负责审核</h2>
   <div class="body">
-    <div class="rows">
-      <article class="row"><h3>管理网页</h3><p>Vue 3 展示车位、在场车辆和费用明细，接收值班员的确认操作。</p></article>
-      <article class="row"><h3>业务服务</h3><p>FastAPI 校验身份和输入，调用数据库过程，向网页返回处理结果。</p></article>
-      <article class="row"><h3>数据存储</h3><p>SQL Server 保存业务记录，检查唯一性，计算费用并处理结算事务。</p></article>
-    </div>
-    <p class="note">以入场为例，值班员选择车位，系统核对权限和占用情况，确认后才写入停车记录。</p>
+    <table class=""><thead><tr><th>业务</th><th>学籍员</th><th>管理员</th></tr></thead><tbody>
+      <tr><td>学生建档与信息查询</td><td>可以办理</td><td>可以办理</td></tr>
+      <tr><td>学期注册与异动申请</td><td>可以办理</td><td>可以办理</td></tr>
+      <tr><td>审核他人的申请</td><td>无权限</td><td>可以办理</td></tr>
+      <tr><td>审核本人提交的申请</td><td>无权限</td><td>禁止自审</td></tr>
+      <tr><td>基础数据、用户与操作日志</td><td>无管理权限</td><td>负责管理</td></tr>
+    </tbody></table>
+    <p class="note">即使由管理员提交申请，也必须交给另一名管理员审核。</p>
   </div>
 </section>
 
 <section class="slide">
   <p class="kicker">二、系统总体设计</p>
-  <h2 class="title">业务实例：临时车辆停车 90 分钟</h2>
+  <h2 class="title">转专业实例中的两份名册</h2>
   <div class="body">
     <div class="steps">
-      <article class="step"><h3>登记入场</h3><p>小型汽车在 9 点入场。值班员登记车牌和车位，系统记录入场时间。</p></article>
-      <article class="step"><h3>核算费用</h3><p>10 点 30 分出场，停车超过免费时限。首小时 5 元，余下 30 分钟加收 1 元。</p></article>
-      <article class="step"><h3>确认收款</h3><p>值班员确认收到 6 元后，系统登记出场时间，保存收款流水并释放车位。</p></article>
+      <article class="step"><h3>注册时</h3><p>学生原属甲专业。在本学期登记时，注册记录保存甲专业的原班级。</p></article>
+      <article class="step"><h3>审核中</h3><p>学籍员提交申请，目标为同年级乙专业的班级。学生仍在原班名册中。</p></article>
+      <article class="step"><h3>批准后</h3><p>当前档案显示乙专业的新班级。本学期注册记录仍指向原班。</p></article>
     </div>
-    <p class="note">这次停车产生一条停车记录和一笔收款流水，两者通过停车记录编号关联。</p>
+    <p class="note">这里使用假设情形说明业务规则。系统可以据此分别回答“现在在哪个班”和“当时在哪个班注册”。</p>
   </div>
 </section>
 
 <section class="slide">
   <p class="kicker">三、系统数据库设计</p>
-  <h2 class="title">车辆、停车记录与车位</h2>
+  <h2 class="title">一个学生可以有多次学期注册</h2>
   <div class="body">
     <div class="entities">
-      <article class="entity"><h3>车辆</h3><p>车辆编号、车牌</p></article>
+      <article class="entity"><h3>学生</h3><p>学号、姓名</p></article>
       <b>1 — N</b>
-      <article class="entity"><h3>停车记录</h3><p>车辆编号、车位编号、入场时间和出场时间</p></article>
+      <article class="entity"><h3>学期注册</h3><p>学生、学期、注册班级、经办人和时间</p></article>
       <b>N — 1</b>
-      <article class="entity"><h3>车位</h3><p>车位编号、区域</p></article>
+      <article class="entity"><h3>学期</h3><p>名称、起止日期</p></article>
     </div>
-    <p class="note">每条记录只对应一辆车和一个车位。同一辆车可以多次入场，同一个车位也可以先后停放多辆车。</p>
+    <p class="note">一个学生可在不同学期分别注册。一个学期可有多名学生，同一名学生在同一学期最多注册一次。</p>
   </div>
 </section>
 
 <section class="slide diagram">
   <p class="kicker">三、系统数据库设计</p>
-  <h2 class="title">停车与收款的 E-R 图</h2>
+  <h2 class="title">学籍管理的核心 E-R 图</h2>
   <div class="body">
-    <svg class="model" viewBox="0 0 1380 475" role="img" aria-label="停车业务核心实体关系图">
-      <g fill="none" stroke="var(--blue)" stroke-width="3">
-        <path d="M211 85H374M574 85H774M974 85H1166M111 129V304M474 129V304M111 392V460H874V392M574 348H774M974 348H1166"/>
-      </g><rect x="11" y="41" width="200" height="88" fill="var(--tint)" stroke="var(--blue)" stroke-width="2"/><text x="111" y="95">车辆</text><rect x="374" y="41" width="200" height="88" fill="var(--tint)" stroke="var(--blue)" stroke-width="2"/><text x="474" y="95">停车记录</text><rect x="774" y="41" width="200" height="88" fill="var(--tint)" stroke="var(--blue)" stroke-width="2"/><text x="874" y="95">车位</text><rect x="1166" y="41" width="200" height="88" fill="var(--tint)" stroke="var(--blue)" stroke-width="2"/><text x="1266" y="95">区域</text><rect x="11" y="304" width="200" height="88" fill="var(--tint)" stroke="var(--blue)" stroke-width="2"/><text x="111" y="358">月卡</text><rect x="374" y="304" width="200" height="88" fill="var(--tint)" stroke="var(--blue)" stroke-width="2"/><text x="474" y="358">收款流水</text><rect x="774" y="304" width="200" height="88" fill="var(--tint)" stroke="var(--blue)" stroke-width="2"/><text x="874" y="358">月卡权益期</text><rect x="1166" y="304" width="200" height="88" fill="var(--tint)" stroke="var(--blue)" stroke-width="2"/><text x="1266" y="358">月卡套餐</text><text class="cardinality" x="290" y="70">1 ∶ N</text><text class="cardinality" x="674" y="70">N ∶ 1</text><text class="cardinality" x="1070" y="70">N ∶ 1</text><text class="cardinality" x="180" y="222">1 ∶ N</text><text class="cardinality" x="487" y="447">1 ∶ N</text><text class="cardinality" x="583" y="222">0..1 ∶ 0..1</text><text class="cardinality" x="674" y="332">0..1 ∶ 0..1</text><text class="cardinality" x="1070" y="332">N ∶ 1</text></svg><button type="button" class="zoom">查看完整 E-R 图</button>
-    <p class="note">每笔流水只关联一次停车或一期月卡权益。免费停车不产生流水。图中 N 表示多条，0..1 表示最多一条。</p>
+    <svg class="model" viewBox="0 0 1400 460" role="img" aria-label="学籍核心实体关系图">
+  <g fill="none" stroke="var(--blue)" stroke-width="3">
+    <path d="M230 95H375 M595 95H795 M1015 95H1170 M905 140V240 M905 258V315 M1280 140V315 M1280 315V360H1015 M795 360H595 M795 115H690V200H205V315 M1220 140V249H116V315"/>
+  </g><rect x="10" y="51" width="220" height="88" fill="var(--tint)" stroke="var(--blue)" stroke-width="2"/><text x="120" y="105">院系</text><rect x="375" y="51" width="220" height="88" fill="var(--tint)" stroke="var(--blue)" stroke-width="2"/><text x="485" y="105">专业</text><rect x="795" y="51" width="220" height="88" fill="var(--tint)" stroke="var(--blue)" stroke-width="2"/><text x="905" y="105">行政班</text><rect x="1170" y="51" width="220" height="88" fill="var(--tint)" stroke="var(--blue)" stroke-width="2"/><text x="1280" y="105">学生</text><rect x="50" y="316" width="220" height="88" fill="var(--tint)" stroke="var(--blue)" stroke-width="2"/><text x="160" y="370">异动申请</text><rect x="375" y="316" width="220" height="88" fill="var(--tint)" stroke="var(--blue)" stroke-width="2"/><text x="485" y="370">学期</text><rect x="795" y="316" width="220" height="88" fill="var(--tint)" stroke="var(--blue)" stroke-width="2"/><text x="905" y="370">学期注册</text><text class="cardinality" x="300" y="76">1 ∶ N</text><text class="cardinality" x="695" y="76">1 ∶ N</text><text class="cardinality" x="1095" y="76">1 ∶ N</text><text class="cardinality" x="500" y="188">原班与目标班</text><text class="cardinality" x="500" y="286">涉及学生</text><text class="cardinality" x="990" y="184">1 ∶ N</text><text class="cardinality" x="1135" y="350">N ∶ 1</text><text class="cardinality" x="698" y="346">1 ∶ N</text></svg><button type="button" class="zoom">查看完整 E-R 图</button>
+    <p class="note">班级连接专业与学生。注册记录引用办理时的班级，异动申请保留原班和适用的目标班。</p>
   </div>
 </section>
 
 <section class="slide">
   <p class="kicker">三、系统数据库设计</p>
-  <h2 class="title">逻辑结构与数据表分组</h2>
+  <h2 class="title">关系模式与数据分组</h2>
   <div class="body">
-    <table class="compact schema"><thead><tr><th>业务</th><th>数据表</th><th>用途</th></tr></thead><tbody>
-      <tr><td>场地</td><td>ParkingArea、Space</td><td>按区域维护车位编号和状态。</td></tr>
-      <tr><td>车辆</td><td>VehicleType、Vehicle</td><td>为每辆车指定计费车型。</td></tr>
-      <tr><td>停车</td><td>ParkingRecord、ChargingRule</td><td>保留每次停车及入场时的费率。</td></tr>
-      <tr><td>月卡</td><td>MonthlyCard、CardPackage、CardTerm</td><td>记录卡、套餐和每期权益。</td></tr>
-      <tr><td>收款</td><td>Payment</td><td>区分停车费和月卡费。</td></tr>
-      <tr><td>权限</td><td>Role、SysUser、OperationLog</td><td>追踪操作员及其操作。</td></tr>
+    <table class="compact schema"><thead><tr><th>分组</th><th>数据表</th><th>职责</th></tr></thead><tbody>
+      <tr><td>教学组织</td><td>Department、Major、ClassGroup</td><td>按院系、专业和年级确定班级。</td></tr>
+      <tr><td>时间范围</td><td>Semester</td><td>规定每个学期的起止日期。</td></tr>
+      <tr><td>学籍档案</td><td>Student</td><td>记录学号、姓名、当前班级和状态。</td></tr>
+      <tr><td>学期注册</td><td>Registration</td><td>保留办理时的班级与经办人。</td></tr>
+      <tr><td>学籍异动</td><td>ChangeRequest</td><td>保存申请、审核意见及处理结果。</td></tr>
+      <tr><td>身份审计</td><td>Role、SysUser、OperationLog</td><td>记录账号权限与关键操作。</td></tr>
     </tbody></table>
-    <p class="note">共 13 张表、77 个字段、21 条外键。表结构和字段定义以建表脚本为准。</p>
+    <p class="note">共 10 张表、60 个字段、15 条外键。历史记录通过学生主键关联，避免用姓名区分同名学生。</p>
   </div>
 </section>
 
 <section class="slide">
   <p class="kicker">三、系统数据库设计</p>
-  <h2 class="title">停车记录表的主要字段</h2>
+  <h2 class="title">学生档案的主要字段</h2>
   <div class="body">
-    <table class="ident"><thead><tr><th>停车记录核心字段</th><th>字段类型</th><th>约束</th></tr></thead><tbody>
-      <tr><td>record_id</td><td>int</td><td>主键，唯一标识一次停车。</td></tr>
-      <tr><td>vehicle_id</td><td>int</td><td>必填，引用车辆表中的车辆标识。</td></tr>
-      <tr><td>space_id</td><td>int</td><td>必填，引用车位表中的车位标识。</td></tr>
-      <tr><td>entered_at</td><td>datetime2(0)</td><td>必填，记录入场时刻。</td></tr>
-      <tr><td>exited_at</td><td>datetime2(0)</td><td>在场时留空，出场时不得早于入场时刻。</td></tr>
+    <table class="compact ident"><thead><tr><th>字段</th><th>数据类型</th><th>业务含义</th></tr></thead><tbody>
+      <tr><td>student_id</td><td>int</td><td>自增主键，供注册和异动记录引用。</td></tr>
+      <tr><td>student_no</td><td>nvarchar(32)</td><td>校内唯一的学号，保留前导零。</td></tr>
+      <tr><td>student_name</td><td>nvarchar(64)</td><td>允许重名，不能为空。</td></tr>
+      <tr><td>admission_date</td><td>date</td><td>入学日期不得晚于建档日期。</td></tr>
+      <tr><td>class_id</td><td>int</td><td>指向当前或离校前最后一个班级。</td></tr>
+      <tr><td>status</td><td>varchar(16)</td><td>在籍、休学、退学或毕业。</td></tr>
     </tbody></table>
-    <p class="note">出场时还需写入经办人、原价和应收金额。未结算时金额为空，免费放行时应收为零。</p>
+    <p class="note">学生表还记录性别、建档时间和建档人。班级所属专业和院系通过关联查询获得。</p>
   </div>
 </section>
 
 <section class="slide">
   <p class="kicker">三、系统数据库设计</p>
-  <h2 class="title">如何防止车辆和车位重复登记</h2>
-  <div class="body">
-    <pre class="code">CREATE UNIQUE INDEX UX_Parking_Vehicle
-    ON dbo.[ParkingRecord](vehicle_id) WHERE exited_at IS NULL;
-CREATE UNIQUE INDEX UX_Parking_Space
-    ON dbo.[ParkingRecord](space_id) WHERE exited_at IS NULL;</pre><div class="rows">
-      <article class="row"><h3>车辆唯一</h3><p>同一辆车有未出场记录时，不能再登记到其他车位。</p></article>
-      <article class="row"><h3>车位唯一</h3><p>两辆车同时申请一个空位时，数据库只允许一条在场记录。</p></article>
-    </div>
-    <p class="note">索引只检查出场时间为空的记录，历史记录不受限制。</p>
-  </div>
-</section>
-
-<section class="slide">
-  <p class="kicker">三、系统数据库设计</p>
-  <h2 class="title">视图与查询用途</h2>
-  <div class="body">
-    <table><thead><tr><th>视图</th><th>查询对象</th><th>关键结果</th></tr></thead><tbody>
-      <tr><td>v_SpaceStatus</td><td>每个车位</td><td>区域是否启用、车位状态、是否占用和可分配。</td></tr>
-      <tr><td>v_CurrentParking</td><td>在场车辆</td><td>按车牌查车位、入场时间和费率版本。</td></tr>
-      <tr><td>v_AreaUsage</td><td>各区域</td><td>开放、占用和可用车位数，以及使用率。</td></tr>
-      <tr><td>v_ActiveMonthlyCard</td><td>当前有效月卡</td><td>截至查询时刻覆盖车辆的权益期和套餐。</td></tr>
-      <tr><td>v_DailyRevenue</td><td>每日实收</td><td>停车费、月卡费、总收入和收款笔数。</td></tr>
-    </tbody></table>
-    <p class="note">车位使用率等于已占用的开放车位数除以全部开放车位数。没有开放车位时返回空值。</p>
-  </div>
-</section>
-
-<section class="slide">
-  <p class="kicker">三、系统数据库设计</p>
-  <h2 class="title">计费函数的输入与输出</h2>
-  <div class="body">
-    <table><thead><tr><th>SQL 函数</th><th>输入</th><th>输出与用途</th></tr></thead><tbody>
-      <tr><td>fn_LocalNow</td><td>数据库时钟</td><td>返回郑州本地时间，截断到秒。</td></tr>
-      <tr><td>fn_IsMonthlyCardValid</td><td>月卡编号、判断时刻</td><td>核对有效时段和停用时刻，返回是否有效。</td></tr>
-      <tr><td>fn_CalculateParkingFee</td><td>规则编号、起止时刻</td><td>按锁定费率计算临停金额。</td></tr>
-      <tr><td>fn_ParkingQuote</td><td>停车记录编号、报价时刻</td><td>根据停车记录和月卡，返回原价与应收金额。</td></tr>
-    </tbody></table>
-    <p class="note">时间倒序或费率缺失时，计费函数返回空值。系统应阻止结算，避免把错误当作免费。</p>
-  </div>
-</section>
-
-<section class="slide">
-  <p class="kicker">三、系统数据库设计</p>
-  <h2 class="title">存储过程与写入范围</h2>
-  <div class="body">
-    <table class="compact ident"><thead><tr><th>存储过程</th><th>用途</th><th>主要写入内容</th></tr></thead><tbody>
-      <tr><td>usp_VehicleEntry</td><td>入场登记</td><td>车辆档案、停车记录、操作日志</td></tr>
-      <tr><td>usp_VehicleExit</td><td>出场结算</td><td>出场时间、应收金额、收款及日志</td></tr>
-      <tr><td>usp_IssueMonthlyCard</td><td>办理新卡</td><td>月卡、首期权益、首次收款</td></tr>
-      <tr><td>usp_RenewMonthlyCard</td><td>月卡续费</td><td>新增权益期及对应流水</td></tr>
-      <tr><td>usp_DisableMonthlyCard</td><td>停用月卡</td><td>停用时刻、管理员编号及日志</td></tr>
-      <tr><td>usp_WriteCardTerm</td><td>内部共用</td><td>统一写入权益、收款和操作日志</td></tr>
-    </tbody></table>
-    <p class="note">开卡和续费共用最后一个过程。后端只调用前五个业务入口。</p>
-  </div>
-</section>
-
-<section class="slide">
-  <p class="kicker">四、系统详细设计</p>
-  <h2 class="title">入场登记与费率选择</h2>
+  <h2 class="title">两类重复操作需要不同的约束</h2>
   <div class="body">
     <div class="rows">
-      <article class="row"><h3>检查车位</h3><p>确认区域开放、车位可用，查询该车和车位是否已有在场记录。</p></article>
-      <article class="row"><h3>选取收费规则</h3><p>按车型查找入场时已经生效的最新费率。若没有适用版本，停止登记。</p></article>
-      <article class="row"><h3>保存入场记录</h3><p>写入车辆、车位、费率版本与经办人。入场时月卡有效的车辆同时绑定月卡。</p></article>
-    </div>
-    <p class="note">管理员调价后，已入场车辆仍按原费率结算。</p>
+      <article class="row"><h3>重复注册</h3><p>学生编号与学期编号组成唯一键。同一学生可跨学期注册，同一学期只能登记一次。</p></article>
+      <article class="row"><h3>重复申请</h3><p>唯一索引只覆盖待审申请。已通过或已驳回的申请保留在历史记录中。</p></article>
+    </div><pre class="code">CREATE UNIQUE INDEX UX_Change_Pending
+ON dbo.[ChangeRequest](student_id)
+WHERE status = &#x27;PENDING&#x27;;</pre>
+    <p class="note">若直接限制申请表中的学生编号唯一，学生完成一次异动后就无法再申请。</p>
   </div>
 </section>
 
 <section class="slide">
-  <p class="kicker">四、系统详细设计</p>
-  <h2 class="title">小型临时车的计费规则</h2>
+  <p class="kicker">三、系统数据库设计</p>
+  <h2 class="title">三个视图分别回答三个问题</h2>
   <div class="body">
-    <table class="money"><thead><tr><th>停车时长</th><th>应收金额</th><th>计费依据</th></tr></thead><tbody>
-      <tr><td>20 分钟</td><td>0 元</td><td>免费时间含第 20 分钟。</td></tr>
-      <tr><td>20 分钟 1 秒</td><td>5 元</td><td>从入场起按首小时计费。</td></tr>
-      <tr><td>1 小时</td><td>5 元</td><td>刚好满一小时，不收续费。</td></tr>
-      <tr><td>1 小时 1 秒</td><td>6 元</td><td>进入下一小时，加收 1 元。</td></tr>
-      <tr><td>2 小时 1 秒</td><td>7 元</td><td>超过首小时的部分共计两个续费单位。</td></tr>
+    <table class="ident"><thead><tr><th>视图</th><th>查询问题</th><th>关键依据</th></tr></thead><tbody>
+      <tr><td>v_StudentRoster</td><td>学生现在属于哪个专业？</td><td>学生档案中的当前班级。</td></tr>
+      <tr><td>v_RegistrationHistory</td><td>学生当时在哪个班注册？</td><td>注册记录中的历史班级。</td></tr>
+      <tr><td>v_ChangeHistory</td><td>谁审核了这次班级变更？</td><td>提交人、审核人和异动结果。</td></tr>
     </tbody></table>
-    <p class="note">20 分钟以内免费。超过后从入场起算首小时 5 元，此后每开始一小时加 1 元。</p>
+    <p class="note">待审申请还没有审核人。异动视图使用左连接，确保这类申请仍能显示。</p>
   </div>
 </section>
 
 <section class="slide">
-  <p class="kicker">四、系统详细设计</p>
-  <h2 class="title">跨天停车的费用计算</h2>
+  <p class="kicker">三、系统数据库设计</p>
+  <h2 class="title">用函数统一学籍状态判断</h2>
   <div class="body">
-    <div class="charges"><div class="track"><b>24 小时</b><i style="--score:36.8421%"></i><strong>28 元</strong></div><div class="track"><b>24 小时 1 秒</b><i style="--score:38.1579%"></i><strong>29 元</strong></div><div class="track"><b>48 小时</b><i style="--score:68.4211%"></i><strong>52 元</strong></div><div class="track"><b>72 小时</b><i style="--score:100.0000%"></i><strong>76 元</strong></div></div>
-    <p class="note">每连续 24 小时封顶 28 元。首日收 5 元起步价和 23 元续费，此后每满一天增加 24 元。</p>
+    <div class="rows">
+      <article class="row"><h3>fn_LocalNow</h3><p>统一获取精确到秒的本地时间。建档、注册、申请和审核据此记录操作时刻。</p></article>
+      <article class="row"><h3>fn_NextStatus</h3><p>根据当前学籍和异动类型推导批准后的学籍状态。无法办理时返回空值。</p></article>
+    </div>
+    <p class="note">申请状态表示流程走到哪一步，学籍状态表示学生当前的在校情况。待审期间，两者不应混用。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">三、系统数据库设计</p>
+  <h2 class="title">存储过程负责四项关键写入</h2>
+  <div class="body">
+    <table class="ident"><thead><tr><th>过程名称</th><th>业务操作</th><th>结果</th></tr></thead><tbody>
+      <tr><td>usp_CreateStudent</td><td>新生建档</td><td>建立学生档案，确定初始班级。</td></tr>
+      <tr><td>usp_RegisterStudent</td><td>学期注册</td><td>写入学生、学期与当时班级。</td></tr>
+      <tr><td>usp_SubmitChange</td><td>提交异动</td><td>记录原状态和处理前的班级。</td></tr>
+      <tr><td>usp_ReviewChange</td><td>审核异动</td><td>保存批复，通过时更新学生档案。</td></tr>
+    </tbody></table>
+    <p class="note">按业务划分写入过程，便于在数据库内集中处理并发冲突与事务回滚。</p>
   </div>
 </section>
 
 <section class="slide">
   <p class="kicker">四、系统详细设计</p>
-  <h2 class="title">月卡到期后的费用计算</h2>
+  <h2 class="title">学生建档与基本信息更正</h2>
   <div class="body">
     <div class="steps">
-      <article class="step"><h3>核对有效期</h3><p>入场时月卡须有效。权益从生效时刻起算，到期时刻截止。</p></article>
-      <article class="step"><h3>扣除覆盖时间</h3><p>把停车时间与各期月卡的重叠部分扣除，合并剩余秒数。</p></article>
-      <article class="step"><h3>计算应收金额</h3><p>对未覆盖时长按临停规则计算，只判断一次免费门槛。</p></article>
+      <article class="step"><h3>选择行政班</h3><p>先核对院系、专业和年级，确定学生所在班级。</p></article>
+      <article class="step"><h3>录入学生资料</h3><p>填写学号、姓名、性别和入学日期，核对后提交。</p></article>
+      <article class="step"><h3>更正信息</h3><p>允许更正姓名和性别。变更班级或学籍状态须办理异动。</p></article>
     </div>
-    <p class="note">例如，小型车在月卡过期后 20 分钟离场，仍然免费。再多停 1 秒，应收 5 元。</p>
+    <p class="note">以学号区分同名学生。查阅个人详情时，可同时看到基本资料、历次注册和异动记录。</p>
   </div>
 </section>
 
 <section class="slide">
   <p class="kicker">四、系统详细设计</p>
-  <h2 class="title">出场结算与收款核对</h2>
+  <h2 class="title">学期注册须保存办理当时的班级</h2>
   <div class="body">
     <div class="rows">
-      <article class="row"><h3>复核金额</h3><p>值班员确认报价后，数据库重新计算费用。金额变化时，保留在场记录并提示重新确认。</p></article>
-      <article class="row"><h3>提交事务</h3><p>同时保存出场时间、结算金额和操作日志。应收大于零时再写一笔收款流水。</p></article>
-      <article class="row"><h3>核对收入</h3><p>按实际收款日期分别汇总停车与月卡收入。免费放行保留停车记录，不重复计入月卡收入。</p></article>
+      <article class="row"><h3>核对对象</h3><p>查找学生，确认当前学籍状态能够办理注册。</p></article>
+      <article class="row"><h3>选择学期</h3><p>选择本次注册所属学期，检查该学生是否已在本学期办理。</p></article>
+      <article class="row"><h3>保存记录</h3><p>记录学生编号、学期编号、办理时的班级、注册时刻及经办人。</p></article>
     </div>
-    <p class="note">数据库写入失败时回滚整个事务。若线下已经收款，先核对流水再处理。</p>
+    <p class="note">学生后续转班时，当前班级随审批结果更新，原注册记录保留办理时的班级。</p>
   </div>
 </section>
 
 <section class="slide">
   <p class="kicker">四、系统详细设计</p>
-  <h2 class="title">重复提交与异常恢复</h2>
+  <h2 class="title">六类学籍异动的处理条件</h2>
   <div class="body">
-    <table><thead><tr><th>场景</th><th>处理方法</th><th>预期结果</th></tr></thead><tbody>
-      <tr><td>在场车辆重复入场</td><td>查询未出场记录</td><td>拒绝新增，保留原车位。</td></tr>
-      <tr><td>同位并发申请</td><td>复核状态并检查唯一索引</td><td>只允许一辆车入场。</td></tr>
-      <tr><td>结算后重复提交</td><td>读取原出场记录和流水</td><td>不再扣费，不改写出场时间。</td></tr>
-      <tr><td>收款后网络中断</td><td>恢复连接后核对流水</td><td>先确认结果，避免再次收款。</td></tr>
+    <table class="compact"><thead><tr><th>异动类型</th><th>允许的原状态</th><th>批准后的结果</th></tr></thead><tbody>
+      <tr><td>转专业</td><td>在籍</td><td>转入同年级、不同专业的目标班级。</td></tr>
+      <tr><td>转班</td><td>在籍</td><td>转入同年级、同一专业的另一个班级。</td></tr>
+      <tr><td>休学</td><td>在籍</td><td>状态变为休学，保留学生档案。</td></tr>
+      <tr><td>复学</td><td>休学</td><td>状态恢复为在籍。</td></tr>
+      <tr><td>退学</td><td>在籍或休学</td><td>状态变为退学，保留历史记录。</td></tr>
+      <tr><td>毕业</td><td>在籍</td><td>状态变为毕业，保留历史记录。</td></tr>
     </tbody></table>
-    <p class="note">测试算例中，临时车停放 90 分钟应收 6 元。重复提交后，仍应只有一笔 6 元流水。</p>
+    <p class="note">本表列出课程项目的简化规则。毕业资格、转专业条件等需由学校按实际规定认定。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">四、系统详细设计</p>
+  <h2 class="title">审核通过后才改变学生档案</h2>
+  <div class="body">
+    <div class="steps">
+      <article class="step"><h3>提交</h3><p>保存申请原因、原班级和原学籍状态，标记为待审。</p></article>
+      <article class="step"><h3>审核</h3><p>由另一名具有管理员权限的用户核对申请并填写意见。</p></article>
+      <article class="step"><h3>处理</h3><p>通过时更新档案和批复。驳回时只保留决定与原因，原档案不变。</p></article>
+    </div>
+    <p class="note">提交申请、审核处理和查询结果要使用同一个申请编号。已经处理的申请不能再次审批。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">四、系统详细设计</p>
+  <h2 class="title">按当前班级和注册班级分别统计</h2>
+  <div class="body">
+    <table class=""><thead><tr><th>查询目的</th><th>统计依据</th><th>转专业批准后的归属</th></tr></thead><tbody>
+      <tr><td>当前院系人数</td><td>Student.class_id</td><td>新班级所属院系</td></tr>
+      <tr><td>本学期注册人数</td><td>Registration.class_id</td><td>原班级所属院系</td></tr>
+      <tr><td>审核结果追溯</td><td>ChangeRequest</td><td>保留原班、目标班和批复</td></tr>
+    </tbody></table>
+    <p class="note">统计时分别汇总两份名册。跨院系转专业后，不能用当前人数减注册人数推断未注册人数。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">四、系统详细设计</p>
+  <h2 class="title">遇到重复提交或审核冲突时怎样处理</h2>
+  <div class="body">
+    <div class="rows">
+      <article class="row"><h3>同一学期重复注册</h3><p>数据库拒绝再次写入，学籍员按学号与学期核对已有记录。</p></article>
+      <article class="row"><h3>同一学生重复申请</h3><p>有待审申请时，应先查询该申请的处理进度。</p></article>
+      <article class="row"><h3>审核后响应中断</h3><p>按申请编号核对批复和学生当前信息，避免对同一项业务重复操作。</p></article>
+    </div>
+    <p class="note">出现错误时同时核对申请、档案和日志。三者应与最终处理结果一致。</p>
   </div>
 </section>
 
@@ -432,62 +424,63 @@ CREATE UNIQUE INDEX UX_Parking_Space
   <h2 class="title">数据库主要程序清单</h2>
   <div class="body">
     <table class="files"><thead><tr><th>顺序</th><th>源文件</th><th>主要内容</th></tr></thead><tbody>
-      <tr><td>01</td><td>001_parking.sql</td><td>建立表、外键、检查约束及索引。</td></tr>
-      <tr><td>02</td><td>002_functions.sql</td><td>统一时间、月卡状态、计费与报价。</td></tr>
-      <tr><td>03</td><td>003_views.sql</td><td>查询车位、在场车辆、月卡和收入。</td></tr>
-      <tr><td>04</td><td>004_parking.sql</td><td>处理入场登记和出场结算。</td></tr>
-      <tr><td>05</td><td>005_cards.sql</td><td>处理开卡、续费和停用。</td></tr>
+      <tr><td>01</td><td>001_students.sql</td><td>定义表、主外键、检查约束与索引。</td></tr>
+      <tr><td>02</td><td>002_functions.sql</td><td>统一业务时间和学籍状态转换。</td></tr>
+      <tr><td>03</td><td>003_views.sql</td><td>查询当前名册、注册历史和异动历史。</td></tr>
+      <tr><td>04</td><td>004_students.sql</td><td>办理学生建档和学期注册。</td></tr>
+      <tr><td>05</td><td>005_changes.sql</td><td>提交申请并执行审核。</td></tr>
     </tbody></table>
-    <p class="note">车位查询使用视图，停车报价调用计费函数，出场结算由存储过程统一处理。</p>
+    <p class="note">页面由 Vue 3 组织，FastAPI 接收请求并校验权限，SQL Server 执行数据读写。</p>
   </div>
 </section>
 
 <section class="slide">
   <p class="kicker">五、主要程序清单</p>
-  <h2 class="title">连续停车费用的计算代码</h2>
+  <h2 class="title">学籍状态转换代码</h2>
   <div class="body">
-    <p class="caption">先分别计算首周期、后续整周期和最后不足一天的费用。</p><pre class="code">DECLARE @first_cost decimal(32,2) =
-    @start_fee + ((@extra + @step - 1) / @step) * @unit_fee;
-DECLARE @full_cost decimal(32,2) =
-    ((@period + @step - 1) / @step) * @unit_fee;
-DECLARE @tail_cost decimal(32,2) =
-    ((@remaining % @period + @step - 1) / @step) * @unit_fee;
-DECLARE @full_capped decimal(12,2) =
-    CASE WHEN @full_cost &gt; @cap THEN @cap ELSE @full_cost END;
-RETURN TRY_CONVERT(decimal(12,2),
-    CASE WHEN @first_cost &gt; @cap THEN @cap ELSE @first_cost END
-    + (@remaining / @period) * @full_capped
-    + CASE WHEN @tail_cost &gt; @cap THEN @cap ELSE @tail_cost END);</pre>
-    <p class="note">每段分别比较实际费用与周期上限。首小时费用只计入首周期。</p>
+    <p class="caption">fn_NextStatus 根据原学籍状态和异动类型返回目标状态。</p><pre class="code">RETURN CASE
+    WHEN @current_status = &#x27;ACTIVE&#x27;
+         AND @change_type IN (&#x27;TRANSFER_MAJOR&#x27;,&#x27;TRANSFER_CLASS&#x27;)
+         THEN &#x27;ACTIVE&#x27;
+    WHEN @current_status = &#x27;ACTIVE&#x27;
+         AND @change_type = &#x27;SUSPEND&#x27; THEN &#x27;SUSPENDED&#x27;
+    WHEN @current_status = &#x27;SUSPENDED&#x27;
+         AND @change_type = &#x27;RESUME&#x27; THEN &#x27;ACTIVE&#x27;
+    WHEN @current_status IN (&#x27;ACTIVE&#x27;,&#x27;SUSPENDED&#x27;)
+         AND @change_type = &#x27;WITHDRAW&#x27; THEN &#x27;WITHDRAWN&#x27;
+    WHEN @current_status = &#x27;ACTIVE&#x27;
+         AND @change_type = &#x27;GRADUATE&#x27; THEN &#x27;GRADUATED&#x27;
+END;</pre>
+    <p class="note">没有匹配条件时返回空值。例如，在籍学生不能直接办理复学。</p>
   </div>
 </section>
 
 <section class="slide">
   <p class="kicker">五、主要程序清单</p>
-  <h2 class="title">结算与收款的写入代码</h2>
+  <h2 class="title">审核接口如何确定经办人</h2>
   <div class="body">
-    <p class="caption">金额和收款渠道校验通过后，以下操作在同一事务中执行。</p><pre class="code">UPDATE dbo.ParkingRecord SET exited_at = @now, exited_by = @operator_id,
-    gross_fee = @gross, amount_due = @due
-WHERE record_id = @record_id AND exited_at IS NULL;
-IF @due &gt; 0
-    INSERT dbo.Payment
-        (record_id, amount, channel, paid_at, collected_by)
-    VALUES (@record_id,@due,@channel,@now,@operator_id);</pre>
-    <p class="note">免费出场只更新停车记录和操作日志。重复提交已结算记录时，直接读取首次结果。</p>
+    <p class="caption">服务端从登录会话中取得审核人编号，校验角色后调用存储过程。</p><pre class="code">@router.post(&quot;/changes/{request_id}/review&quot;)
+def review(request_id: Id, data: Review, request: Request):
+    with access(request, admin=True) as (db, actor):
+        return db.one(&quot;EXEC dbo.usp_ReviewChange ?,?,?,?&quot;,
+                      request_id, data.decision,
+                      data.review_note, actor[&quot;user_id&quot;])</pre>
+    <p class="note">页面提交申请编号、决定和意见。数据库还要检查审核人与提交人是否为同一人。</p>
   </div>
 </section>
 
 <section class="slide">
   <p class="kicker">六、实训总结与体会</p>
-  <h2 class="title">测试范围与验证进度</h2>
+  <h2 class="title">测试场景与验收依据</h2>
   <div class="body">
-    <table><thead><tr><th>检查项目</th><th>验证内容</th><th>当前进度</th></tr></thead><tbody>
-      <tr><td>脚本与文档</td><td>T-SQL 语法、对象定义、字段字典和 E-R 图</td><td>静态检查通过</td></tr>
-      <tr><td>计费边界</td><td>20 分钟、整小时、跨日和月卡到期</td><td>实库测试通过</td></tr>
-      <tr><td>进出场事务</td><td>车位冲突、错误金额、重复结算与回滚</td><td>实库测试通过</td></tr>
-      <tr><td>应用联调</td><td>车位分配、车辆进出、月卡办理和流水查询</td><td>联调通过</td></tr>
+    <table class="compact"><thead><tr><th>测试场景</th><th>执行操作</th><th>应核对的结果</th></tr></thead><tbody>
+      <tr><td>重复注册</td><td>同一学生连续办理两次本学期注册</td><td>只保留一条注册记录。</td></tr>
+      <tr><td>跨专业转班</td><td>用转班申请选择另一专业</td><td>拒绝无效目标。</td></tr>
+      <tr><td>自己审批</td><td>管理员审核本人提交的申请</td><td>拒绝处理，申请仍为待审。</td></tr>
+      <tr><td>驳回申请</td><td>填写意见后驳回休学申请</td><td>保留原状态和审核意见。</td></tr>
+      <tr><td>转专业获批</td><td>对照当前档案和注册历史</td><td>当前班级更新，原注册班级不变。</td></tr>
     </tbody></table>
-    <p class="note">两辆车同时申请同一空位时，只有一辆能登记成功。重复提交同一笔结算，也只产生一笔收款流水。</p>
+    <p class="note">以上为验收用例。测试采用合成数据，数据库运行和应用联调结果待核验。</p>
   </div>
 </section>
 
@@ -496,11 +489,11 @@ IF @due &gt; 0
   <h2 class="title">实训总结与设计体会</h2>
   <div class="body">
     <div class="rows">
-      <article class="row"><h3>数据一致性</h3><p>用未出场记录判断车位占用，减少重复存储。分别约束车辆和车位，才能防止重复登记。</p></article>
-      <article class="row"><h3>收费可追溯</h3><p>停车记录保存入场费率版本，收款流水保留业务来源。两者结合，才能复核一笔停车费。</p></article>
-      <article class="row"><h3>异常处理</h3><p>收款后若未收到确认，值班员应先查询出场记录和收款流水，避免重复收费。</p></article>
+      <article class="row"><h3>分清当前与历史</h3><p>学生当前所在班级可以变化，注册时的班级应保留。两者对应不同的查询目的。</p></article>
+      <article class="row"><h3>分清申请与生效</h3><p>待审申请保存拟议变动。管理员批准后，档案才反映新的班级或学籍状态。</p></article>
+      <article class="row"><h3>分清权限与责任</h3><p>登记和审核分别记录经办账号，让每次异动都可查询、可核对。</p></article>
     </div>
-    <p class="note">从入场登记到出场结算，停车记录回答“车停了多久”，收款流水回答“实际收了多少钱”。</p>
+    <p class="note">回到转专业实例，当前名册应显示新班级，本学期已完成的注册记录仍显示原班级。</p>
   </div>
 </section>
 </main></div>
@@ -514,194 +507,154 @@ IF @due &gt; 0
 <div class="grid"></div>
 </div>
 <dialog id="fullMap"><button type="button">关闭</button><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1300" role="img" aria-labelledby="title desc">
-<title id="title">停车场管理系统 E-R 图</title>
-<desc id="desc">车辆、车位与规则关联一次停车。停车记录或月卡有效期可产生一笔收款。下方列出经办用户与业务的关联。</desc>
+<title id="title">大学学籍管理系统 E-R 图</title>
+<desc id="desc">院系下设专业和班级，学生参与学期注册和学籍异动。下方列出经办用户与业务的关联。</desc>
 <rect width="100%" height="100%" fill="#F6F7F4"/>
-<text x="64" y="74" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="39" text-anchor="start">停车场管理系统  /  E-R 图</text>
-<text x="64" y="116" fill="#006958" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="22" text-anchor="start">停车业务与月卡收费</text>
+<text x="64" y="74" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="39" text-anchor="start">大学学籍管理系统  /  E-R 图</text>
+<text x="64" y="116" fill="#006958" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="22" text-anchor="start">教学组织、学生档案与业务记录</text>
 <text x="1720" y="70" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="22" text-anchor="end">1  恰好一个　　 0..1  零或一个　　 0..N  零至多个</text>
 <text x="1720" y="115" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="end">连线两端标示实体数量 · PK 表示主键 · 仅列主要属性</text>
-<polyline points="232,390 232,284" fill="none" stroke="#415767" stroke-width="2"/>
-<text x="242" y="381" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
-<text x="242" y="306" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..N</text>
-<rect x="207" y="323" width="50" height="28" rx="0" fill="#F6F7F4" stroke="none"/>
-<text x="232" y="344" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">制定</text>
-<polyline points="232,524 232,630" fill="none" stroke="#415767" stroke-width="2"/>
-<text x="242" y="546" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
-<text x="242" y="621" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..N</text>
-<rect x="207" y="563" width="50" height="28" rx="0" fill="#F6F7F4" stroke="none"/>
-<text x="232" y="584" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">提供</text>
-<polyline points="400,457 504,457" fill="none" stroke="#415767" stroke-width="2"/>
-<text x="408" y="448" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
-<text x="496" y="448" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">0..N</text>
-<text x="452" y="476" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">分类</text>
-<polyline points="400,217 892,217 892,416 944,416" fill="none" stroke="#415767" stroke-width="2"/>
+<polyline points="400,217 504,217" fill="none" stroke="#415767" stroke-width="2"/>
 <text x="408" y="208" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
-<text x="936" y="407" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">0..N</text>
-<rect x="621" y="203" width="50" height="28" rx="0" fill="#F6F7F4" stroke="none"/>
-<text x="646" y="224" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">计费</text>
-<polyline points="1384,217 1280,217" fill="none" stroke="#415767" stroke-width="2"/>
-<text x="1376" y="208" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">1</text>
-<text x="1288" y="208" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..N</text>
-<text x="1332" y="236" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">包含</text>
-<polyline points="1112,284 1112,390" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="496" y="208" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">0..N</text>
+<text x="452" y="236" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">开设</text>
+<polyline points="840,217 944,217" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="848" y="208" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="936" y="208" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">0..N</text>
+<text x="892" y="236" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">设置</text>
+<polyline points="1112,284 1112,502" fill="none" stroke="#415767" stroke-width="2"/>
 <text x="1122" y="306" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
-<text x="1122" y="381" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..N</text>
-<rect x="1087" y="323" width="50" height="28" rx="0" fill="#F6F7F4" stroke="none"/>
-<text x="1112" y="344" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">分配</text>
-<polyline points="840,457 944,457" fill="none" stroke="#415767" stroke-width="2"/>
-<text x="848" y="448" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
-<text x="936" y="448" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">0..N</text>
-<text x="892" y="476" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">停放</text>
-<polyline points="672,524 672,630" fill="none" stroke="#415767" stroke-width="2"/>
-<text x="682" y="546" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
-<text x="682" y="621" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..N</text>
-<rect x="647" y="563" width="50" height="28" rx="0" fill="#F6F7F4" stroke="none"/>
-<text x="672" y="584" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">绑定</text>
-<polyline points="840,656 892,656 892,508 944,508" fill="none" stroke="#415767" stroke-width="2"/>
-<text x="848" y="647" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..1</text>
-<text x="936" y="499" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">0..N</text>
-<rect x="867" y="568" width="50" height="28" rx="0" fill="#F6F7F4" stroke="none"/>
-<text x="892" y="589" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">减免</text>
-<polyline points="840,697 944,697" fill="none" stroke="#415767" stroke-width="2"/>
-<text x="848" y="688" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
-<text x="936" y="688" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">0..N</text>
-<text x="892" y="716" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">办理</text>
-<polyline points="232,764 232,819 1112,819 1112,764" fill="none" stroke="#415767" stroke-width="2"/>
-<text x="242" y="786" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
-<text x="1122" y="786" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..N</text>
-<rect x="647" y="805" width="50" height="28" rx="0" fill="#F6F7F4" stroke="none"/>
-<text x="672" y="826" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">选用</text>
-<polyline points="1280,457 1384,457" fill="none" stroke="#415767" stroke-width="2"/>
-<text x="1288" y="448" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..1</text>
-<text x="1376" y="448" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">0..1</text>
-<text x="1332" y="476" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">收款</text>
-<polyline points="1280,697 1552,697 1552,524" fill="none" stroke="#415767" stroke-width="2"/>
-<text x="1288" y="688" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..1</text>
-<text x="1562" y="546" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..1</text>
-<rect x="1391" y="683" width="50" height="28" rx="0" fill="#F6F7F4" stroke="none"/>
-<text x="1416" y="704" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">收款</text>
-<polyline points="400,973 504,973" fill="none" stroke="#415767" stroke-width="2"/>
-<text x="408" y="964" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
-<text x="496" y="964" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">0..N</text>
-<text x="452" y="992" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">授权</text>
-<polyline points="840,973 944,973" fill="none" stroke="#415767" stroke-width="2"/>
-<text x="848" y="964" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
-<text x="936" y="964" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">0..N</text>
-<text x="892" y="992" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">记录</text>
+<text x="1122" y="493" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..N</text>
+<rect x="1088" y="379" width="48" height="28" rx="0" fill="#F6F7F4" stroke="none"/>
+<text x="1112" y="400" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">归属</text>
+<polyline points="1012,284 1012,368 585,368 585,502" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="1022" y="306" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="595" y="493" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..N</text>
+<rect x="774" y="354" width="48" height="28" rx="0" fill="#F6F7F4" stroke="none"/>
+<text x="798" y="375" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">原班</text>
+<polyline points="1048,284 1048,436 757,436 757,502" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="1058" y="306" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..1</text>
+<text x="767" y="493" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..N</text>
+<rect x="869" y="422" width="66" height="28" rx="0" fill="#F6F7F4" stroke="none"/>
+<text x="902" y="443" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">目标班</text>
+<polyline points="1280,217 1552,217 1552,502" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="1288" y="208" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="1562" y="493" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..N</text>
+<rect x="1492" y="345" width="120" height="28" rx="0" fill="#F6F7F4" stroke="none"/>
+<text x="1552" y="366" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">注册时所在班</text>
+<polyline points="944,569 840,569" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="936" y="560" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">1</text>
+<text x="848" y="560" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..N</text>
+<text x="892" y="588" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">异动</text>
+<polyline points="1280,569 1384,569" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="1288" y="560" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="1376" y="560" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">0..N</text>
+<text x="1332" y="588" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">注册</text>
+<polyline points="1552,720 1552,636" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="1562" y="711" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="1562" y="658" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..N</text>
+<rect x="1510" y="664" width="84" height="28" rx="0" fill="#F6F7F4" stroke="none"/>
+<text x="1552" y="685" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">所属学期</text>
+<polyline points="400,1032 504,1032" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="408" y="1023" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="496" y="1023" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">0..N</text>
+<text x="452" y="1051" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">授权</text>
+<polyline points="840,1032 944,1032" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="848" y="1023" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="936" y="1023" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">0..N</text>
+<text x="892" y="1051" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">记录</text>
 <rect x="64" y="150" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
-<text x="82" y="186" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">收费规则</text>
-<text x="382" y="185" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">ChargingRule</text>
+<text x="82" y="186" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">院系</text>
+<text x="382" y="185" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">Department</text>
 <rect x="82" y="201" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
-<text x="82" y="232" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  rule_id</text>
-<text x="82" y="263" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">免费时长、起步价、周期上限</text>
+<text x="82" y="232" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  department_id</text>
+<text x="82" y="263" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">院系代码、名称</text>
+<rect x="504" y="150" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="522" y="186" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">专业</text>
+<text x="822" y="185" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">Major</text>
+<rect x="522" y="201" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="522" y="232" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  major_id</text>
+<text x="522" y="263" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">专业代码、名称</text>
 <rect x="944" y="150" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
-<text x="962" y="186" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">车位</text>
-<text x="1262" y="185" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">Space</text>
+<text x="962" y="186" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">行政班</text>
+<text x="1262" y="185" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">ClassGroup</text>
 <rect x="962" y="201" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
-<text x="962" y="232" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  space_id</text>
-<text x="962" y="263" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">车位编号、服务状态</text>
-<rect x="1384" y="150" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
-<text x="1402" y="186" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">停车区域</text>
-<text x="1702" y="185" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">ParkingArea</text>
-<rect x="1402" y="201" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
-<text x="1402" y="232" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  area_id</text>
-<text x="1402" y="263" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">区域编号、区域名称</text>
-<rect x="64" y="390" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
-<text x="82" y="426" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">车辆类型</text>
-<text x="382" y="425" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">VehicleType</text>
-<rect x="82" y="441" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
-<text x="82" y="472" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  type_id</text>
-<text x="82" y="503" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">类型名称</text>
-<rect x="504" y="390" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
-<text x="522" y="426" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">车辆</text>
-<text x="822" y="425" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">Vehicle</text>
-<rect x="522" y="441" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
-<text x="522" y="472" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  vehicle_id</text>
-<text x="522" y="503" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">车牌号码</text>
-<rect x="944" y="390" width="336" height="134" rx="12" fill="#123D46" stroke="#BECBCB"/>
-<text x="962" y="426" fill="white" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">停车记录</text>
-<text x="1262" y="425" fill="#D3EEE8" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">ParkingRecord</text>
-<rect x="962" y="441" width="300" height="1" rx="0" fill="#65908D" stroke="none"/>
-<text x="962" y="472" fill="white" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  record_id</text>
-<text x="962" y="503" fill="#D3EEE8" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">入场时间、出场时间、应收金额</text>
-<rect x="1384" y="390" width="336" height="134" rx="12" fill="#006958" stroke="#BECBCB"/>
-<text x="1402" y="426" fill="white" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">收款流水</text>
-<text x="1702" y="425" fill="#D3EEE8" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">Payment</text>
-<rect x="1402" y="441" width="300" height="1" rx="0" fill="#65908D" stroke="none"/>
-<text x="1402" y="472" fill="white" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  payment_id</text>
-<text x="1402" y="503" fill="#D3EEE8" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">金额、收款渠道、收款时间</text>
-<rect x="64" y="630" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
-<text x="82" y="666" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">月卡套餐</text>
-<text x="382" y="665" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">CardPackage</text>
-<rect x="82" y="681" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
-<text x="82" y="712" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  package_id</text>
-<text x="82" y="743" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">套餐名称、期限、价格</text>
-<rect x="504" y="630" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
-<text x="522" y="666" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">月卡</text>
-<text x="822" y="665" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">MonthlyCard</text>
-<rect x="522" y="681" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
-<text x="522" y="712" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  card_id</text>
-<text x="522" y="743" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">绑定车辆、停用时间</text>
-<rect x="944" y="630" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
-<text x="962" y="666" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">月卡有效期</text>
-<text x="1262" y="665" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">CardTerm</text>
-<rect x="962" y="681" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
-<text x="962" y="712" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  term_id</text>
-<text x="962" y="743" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">生效时间、到期时间</text>
-<rect x="64" y="906" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
-<text x="82" y="942" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">角色</text>
-<text x="382" y="941" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">Role</text>
-<rect x="82" y="957" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
-<text x="82" y="988" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  role_id</text>
-<text x="82" y="1019" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">角色名称</text>
-<rect x="504" y="906" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
-<text x="522" y="942" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">系统用户</text>
-<text x="822" y="941" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">SysUser</text>
-<rect x="522" y="957" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
-<text x="522" y="988" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  user_id</text>
-<text x="522" y="1019" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">登录名、账号状态</text>
-<rect x="944" y="906" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
-<text x="962" y="942" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">操作日志</text>
-<text x="1262" y="941" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">OperationLog</text>
-<rect x="962" y="957" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
-<text x="962" y="988" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  log_id</text>
-<text x="962" y="1019" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">操作内容、操作时间</text>
-<text x="1400" y="762" fill="#006958" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="21" text-anchor="start">收款来源二选一</text>
-<text x="1400" y="798" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="20" text-anchor="start">每笔款项仅收取停车费</text>
-<text x="1400" y="828" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="20" text-anchor="start">或月卡办理费。</text>
-<rect x="64" y="855" width="1656" height="1" rx="0" fill="#CAD4D4" stroke="none"/>
-<text x="64" y="888" fill="#006958" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="22" text-anchor="start">账号权限与业务经办</text>
-<text x="1400" y="938" fill="#006958" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="21" text-anchor="start">月卡归属校验</text>
-<text x="1400" y="976" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="20" text-anchor="start">停车记录引用月卡时，</text>
-<text x="1400" y="1006" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="20" text-anchor="start">车辆与月卡必须同时匹配。</text>
-<text x="64" y="1101" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="23" text-anchor="start">经办人外键</text>
-<text x="235" y="1101" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">以下字段均引用系统用户的 user_id。每位用户可经办多条记录。</text>
-<rect x="64" y="1123" width="536" height="1" rx="0" fill="#CAD4D4" stroke="none"/>
-<text x="64" y="1158" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="19" text-anchor="start">入场</text>
-<text x="158" y="1158" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="500" font-size="18" text-anchor="start">ParkingRecord.entered_by</text>
-<text x="594" y="1158" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="700" font-size="18" text-anchor="end">1</text>
-<rect x="632" y="1123" width="536" height="1" rx="0" fill="#CAD4D4" stroke="none"/>
-<text x="632" y="1158" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="19" text-anchor="start">出场</text>
-<text x="726" y="1158" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="500" font-size="18" text-anchor="start">ParkingRecord.exited_by</text>
-<text x="1162" y="1158" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="700" font-size="18" text-anchor="end">0..1</text>
-<rect x="1200" y="1123" width="536" height="1" rx="0" fill="#CAD4D4" stroke="none"/>
-<text x="1200" y="1158" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="19" text-anchor="start">收款</text>
-<text x="1294" y="1158" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="500" font-size="18" text-anchor="start">Payment.collected_by</text>
-<text x="1730" y="1158" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="700" font-size="18" text-anchor="end">1</text>
-<rect x="64" y="1198" width="536" height="1" rx="0" fill="#CAD4D4" stroke="none"/>
-<text x="64" y="1233" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="19" text-anchor="start">发布费率</text>
-<text x="158" y="1233" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="500" font-size="18" text-anchor="start">ChargingRule.published_by</text>
-<text x="594" y="1233" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="700" font-size="18" text-anchor="end">1</text>
-<rect x="632" y="1198" width="536" height="1" rx="0" fill="#CAD4D4" stroke="none"/>
-<text x="632" y="1233" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="19" text-anchor="start">办理月卡</text>
-<text x="726" y="1233" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="500" font-size="18" text-anchor="start">CardTerm.handled_by</text>
-<text x="1162" y="1233" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="700" font-size="18" text-anchor="end">1</text>
-<rect x="1200" y="1198" width="536" height="1" rx="0" fill="#CAD4D4" stroke="none"/>
-<text x="1200" y="1233" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="19" text-anchor="start">停用月卡</text>
-<text x="1294" y="1233" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="500" font-size="18" text-anchor="start">MonthlyCard.disabled_by</text>
-<text x="1730" y="1233" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="700" font-size="18" text-anchor="end">0..1</text>
+<text x="962" y="232" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  class_id</text>
+<text x="962" y="263" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">班级代码、名称、入学年份</text>
+<rect x="944" y="502" width="336" height="134" rx="12" fill="#123D46" stroke="#BECBCB"/>
+<text x="962" y="538" fill="white" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">学生</text>
+<text x="1262" y="537" fill="#D3EEE8" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">Student</text>
+<rect x="962" y="553" width="300" height="1" rx="0" fill="#65908D" stroke="none"/>
+<text x="962" y="584" fill="white" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  student_id</text>
+<text x="962" y="615" fill="#D3EEE8" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">学号、姓名、入学日期、状态</text>
+<rect x="1384" y="502" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="1402" y="538" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">学期注册</text>
+<text x="1702" y="537" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">Registration</text>
+<rect x="1402" y="553" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="1402" y="584" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  registration_id</text>
+<text x="1402" y="615" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">办理时班级、注册时间</text>
+<rect x="1384" y="720" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="1402" y="756" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">学期</text>
+<text x="1702" y="755" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">Semester</text>
+<rect x="1402" y="771" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="1402" y="802" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  semester_id</text>
+<text x="1402" y="833" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">学期名称、起止日期</text>
+<rect x="504" y="502" width="336" height="134" rx="12" fill="#006958" stroke="#BECBCB"/>
+<text x="522" y="538" fill="white" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">异动申请</text>
+<text x="822" y="537" fill="#D3EEE8" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">ChangeRequest</text>
+<rect x="522" y="553" width="300" height="1" rx="0" fill="#65908D" stroke="none"/>
+<text x="522" y="584" fill="white" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  request_id</text>
+<text x="522" y="615" fill="#D3EEE8" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">类型、原班、目标班、审核状态</text>
+<rect x="64" y="965" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="82" y="1001" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">角色</text>
+<text x="382" y="1000" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">Role</text>
+<rect x="82" y="1016" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="82" y="1047" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  role_id</text>
+<text x="82" y="1078" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">角色代码、名称</text>
+<rect x="504" y="965" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="522" y="1001" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">系统用户</text>
+<text x="822" y="1000" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">SysUser</text>
+<rect x="522" y="1016" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="522" y="1047" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  user_id</text>
+<text x="522" y="1078" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">登录名、显示名称、启用标志</text>
+<rect x="944" y="965" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="962" y="1001" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">操作日志</text>
+<text x="1262" y="1000" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">OperationLog</text>
+<rect x="962" y="1016" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="962" y="1047" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  log_id</text>
+<text x="962" y="1078" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">操作时间、对象、事件、摘要</text>
+<text x="64" y="418" fill="#006958" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="23" text-anchor="start">异动记录</text>
+<text x="64" y="465" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="21" text-anchor="start">申请时保存原班和学籍状态。</text>
+<text x="64" y="507" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="21" text-anchor="start">仅转专业或转班需要目标班。</text>
+<text x="64" y="549" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="21" text-anchor="start">同一学生最多有一笔待审申请。</text>
+<text x="64" y="741" fill="#006958" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="23" text-anchor="start">注册名册</text>
+<text x="64" y="786" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="21" text-anchor="start">学生与学期通过注册记录建立多对多联系。同一名学生在同一学期最多登记一次。</text>
+<text x="64" y="830" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="21" text-anchor="start">注册时保留办理当时的班级，后续异动不改写已有注册记录。</text>
+<rect x="64" y="899" width="1656" height="1" rx="0" fill="#CAD4D4" stroke="none"/>
+<text x="64" y="940" fill="#006958" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="22" text-anchor="start">账号权限与业务经办</text>
+<text x="1400" y="1006" fill="#006958" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="21" text-anchor="start">审核分工</text>
+<text x="1400" y="1045" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="20" text-anchor="start">管理员审核他人申请，</text>
+<text x="1400" y="1081" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="20" text-anchor="start">驳回时不修改学生档案。</text>
+<text x="64" y="1142" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="23" text-anchor="start">经办人外键</text>
+<text x="235" y="1142" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">以下字段均引用系统用户的 user_id。每位用户可经办多条记录。</text>
+<rect x="64" y="1165" width="790" height="1" rx="0" fill="#CAD4D4" stroke="none"/>
+<text x="64" y="1200" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="19" text-anchor="start">建档</text>
+<text x="190" y="1200" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="500" font-size="19" text-anchor="start">Student.created_by</text>
+<text x="844" y="1200" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="700" font-size="19" text-anchor="end">1</text>
+<rect x="904" y="1165" width="790" height="1" rx="0" fill="#CAD4D4" stroke="none"/>
+<text x="904" y="1200" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="19" text-anchor="start">注册</text>
+<text x="1030" y="1200" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="500" font-size="19" text-anchor="start">Registration.registered_by</text>
+<text x="1684" y="1200" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="700" font-size="19" text-anchor="end">1</text>
+<rect x="64" y="1230" width="790" height="1" rx="0" fill="#CAD4D4" stroke="none"/>
+<text x="64" y="1265" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="19" text-anchor="start">提交申请</text>
+<text x="190" y="1265" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="500" font-size="19" text-anchor="start">ChangeRequest.submitted_by</text>
+<text x="844" y="1265" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="700" font-size="19" text-anchor="end">1</text>
+<rect x="904" y="1230" width="790" height="1" rx="0" fill="#CAD4D4" stroke="none"/>
+<text x="904" y="1265" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="19" text-anchor="start">审核</text>
+<text x="1030" y="1265" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="500" font-size="19" text-anchor="start">ChangeRequest.reviewed_by</text>
+<text x="1684" y="1265" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="700" font-size="19" text-anchor="end">0..1</text>
 </svg>
+
 </dialog>
 <script>
 const DEFAULTS = {
@@ -709,8 +662,8 @@ const DEFAULTS = {
   timing:{fade:150, progress:200, first:120, min:100, max:160, total:450,
     intro:[0,40,120,140], rise:240, hide:1700, cascade:9, cap:420},
   animation:true, easing:'cubic-bezier(.28,.75,.28,1)', lift:'.3rem', swipe:48, editor:true,
-  intro:'.kicker,.title,.sub,.foot', collect:'.code,.model,.branch,.step,.row,.agenda a,.point,.track,.lead,.caption,.entity,tbody tr,.note',
-  editable:'.code,.kicker,.title,.sub,.idx,h3,p,td,th,.track b,.track strong'
+  intro:'.kicker,.title,.sub,.foot', collect:'.code,.model,.branch,.step,.row,.agenda a,.point,.lead,.caption,.entity,tbody tr,.note',
+  editable:'.code,.kicker,.title,.sub,.idx,h3,p,td,th'
 };
 const cfg = {...DEFAULTS,...window.DECK_CONFIG};
 window.DECK_CONFIG = cfg;
@@ -721,7 +674,7 @@ const params=new URLSearchParams(location.search), audit=params.has('audit');
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
 const overview=$('.overview'), ratio=$('#ratio'), deck=$('.deck');
 const pad=n=>String(n).padStart(2,'0');
-const savedKey='parking-report-business:'+location.pathname;
+const savedKey='campus-report-business:'+location.pathname;
 const source=root.cloneNode(true);
 const fields=all(cfg.editable,deck);
 try {
@@ -755,7 +708,7 @@ layout();
 const plans=slides.map((s,i)=>{
   const foot=document.createElement('footer');
   foot.className='foot';
-  foot.innerHTML='<span>停车场管理系统　·　数据库系统原理课程专业实践周</span><span class="pg">'+pad(i+1)+' / '+pad(slides.length)+'</span>';
+  foot.innerHTML='<span>大学学籍管理系统　·　数据库系统原理课程专业实践周</span><span class="pg">'+pad(i+1)+' / '+pad(slides.length)+'</span>';
   s.append(foot);
   const items=all(cfg.collect,s);
   const step=Number(s.dataset.auto)||Math.min(t.max,Math.max(t.min,Math.round(t.total/items.length)));
@@ -775,9 +728,7 @@ function finish(){
 function reveal(el,delay){
   el.animate([{opacity:0,transform:'translateY('+cfg.lift+')'},{opacity:1,transform:'none'}],
     {duration:t.rise,delay,easing:cfg.easing,fill:'backwards'});
-  const bar=$('i',el);
-  if(bar) bar.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],
-    {duration:t.rise,delay,fill:'backwards',easing:cfg.easing,pseudoElement:'::before'});
+
 }
 function go(i,play=false){
   if(i<0||i>=slides.length||editing)return;
@@ -827,7 +778,7 @@ function save(){
   });
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob(['<!doctype html>\n',copy.outerHTML],{type:'text/html;charset=utf-8'}));
-  a.download='parking.edited.html';
+  a.download='campus.edited.html';
   a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),t.hide);
 }

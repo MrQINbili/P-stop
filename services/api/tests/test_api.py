@@ -2,8 +2,7 @@
 
 import secrets
 from contextlib import contextmanager
-from datetime import date, datetime
-from decimal import Decimal
+from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
@@ -13,7 +12,7 @@ from app.db import Database, database_error
 from app.routers import accounts
 
 LOCAL = "http://127.0.0.1:8000"
-HEADER = {"X-PStop-Request": "1"}
+HEADER = {"X-Campus-Request": "1"}
 ADMIN = {"user_id": 1, "username": "test", "display_name": "测试", "role_code": "ADMIN", "is_enabled": True}
 
 
@@ -115,7 +114,7 @@ def test_no_password_or_payload_echo(client):
     {"Host": "not-local.invalid"},
     {"Origin": "https://other.invalid"},
     {"Origin": "http://127.0.0.1:9000"},
-    {"X-PStop-Request": ""},
+    {"X-Campus-Request": ""},
     {"Sec-Fetch-Site": "cross-site"},
 ])
 def test_cross_origin_writes_blocked(client, header):
@@ -124,124 +123,11 @@ def test_cross_origin_writes_blocked(client, header):
 
 
 def test_unconfigured_returns_failure(monkeypatch):
-    monkeypatch.delenv("PSTOP_DB_CONNECTION", raising=False)
+    monkeypatch.delenv("CAMPUS_DB_CONNECTION", raising=False)
     with TestClient(main.app, base_url=LOCAL, headers=HEADER) as c:
         response = c.get("/api/health")
         assert response.status_code == 503 and response.headers["cache-control"] == "no-store"
-        assert c.get("/api/spaces").status_code == 401
-
-
-@pytest.mark.parametrize(("method", "path", "body"), [
-    ("GET", "/users", None), ("GET", "/logs", None),
-    ("POST", "/areas", {"area_name": "测试", "area_code": "A"}),
-    ("PATCH", "/areas/1", {"is_enabled": False}),
-    ("POST", "/spaces/batch", {"area_id": 1, "codes": ["A"], "space_type": "普通"}),
-    ("PATCH", "/spaces/1", {"service_state": "REPAIR"}),
-    ("POST", "/types", {"type_name": "车型"}),
-    ("POST", "/packages", {"type_id": 1, "package_name": "套餐", "price": 1, "months": 1}),
-    ("PATCH", "/packages/1", {"is_enabled": False}),
-    ("POST", "/rules", {"type_id": 1, "first_minutes": 60, "first_fee": 5, "free_minutes": 20,
-                        "step_minutes": 60, "step_fee": 1, "cap_minutes": 1440, "cap_fee": 28}),
-    ("POST", "/cards/1/disable", None),
-    ("PATCH", "/users/1", {"role_code": "ADMIN"}),
-    ("POST", "/users", {"username": "a", "display_name": "甲", "role_code": "ADMIN",
-                        "password": secrets.token_urlsafe()}),
-])
-def test_role_enforced_on_every_admin_operation(client, db, method, path, body):
-    db.actor["role_code"] = "CASHIER"
-    r = client.request(method, "/api" + path, json=body)
-    assert r.status_code == 403 and not db.calls
-
-
-@pytest.mark.parametrize(("path", "payload"), [
-    ("/records/1/exit", {"expected_amount": -1}),
-    ("/records/1/exit", {"expected_amount": "0.001"}),
-    ("/records/1/exit", {"expected_amount": "1E10"}),
-    ("/records/1/exit", {"expected_amount": "NaN"}),
-    ("/records/1/exit", {"expected_amount": 0, "operator_id": 2}),
-    ("/entries", {"plate": "豫A00001", "space_id": True}),
-    ("/entries", {"plate": "ABC123", "space_id": 1}),
-    ("/entries", {"plate": "　", "space_id": 1}),
-    ("/cards", {"vehicle_id": 1, "package_id": 2, "confirmed_amount": 1, "channel": "OTHER"}),
-    ("/areas", {"area_code": "x", "area_name": "🚗" * 33}),
-    ("/spaces/batch", {"area_id": 1, "codes": ["A", "a"], "space_type": "普通"}),
-    ("/spaces/batch", {"area_id": 1, "codes": [], "space_type": "普通"}),
-])
-def test_invalid_data_is_rejected_before_write(client, db, path, payload):
-    assert client.post("/api" + path, json=payload).status_code == 422
-    assert not db.calls
-
-
-def test_entries_and_settlement_route_use_locked_procedures(client, db):
-    db.replies = [[{"record_id": 19, "card_id": None}], [{"amount_due": Decimal("6.00"), "gross_fee": 6}],
-                  [{"record_id": 19, "payment_id": 11}]]
-    r = client.post("/api/entries", json={"plate": " 豫a·12345 ", "space_id": 3, "type_id": 2})
-    assert r.json()["record_id"] == 19
-    assert db.calls[-1] == ("EXEC dbo.usp_VehicleEntry ?,?,?,?", ("豫A12345", 3, 1, 2))
-    assert client.get("/api/records/19/quote").status_code == 200
-    assert "fn_ParkingQuote" in db.calls[-1][0] and db.calls[-1][1] == (19,)
-    result = client.post("/api/records/19/exit", json={"expected_amount": "6.00", "channel": "WECHAT"})
-    assert result.json()["payment_id"] == 11
-    assert db.calls[-1][1] == (19, 1, Decimal("6.00"), "WECHAT")
-
-
-def test_null_is_not_free(client, db):
-    db.replies = [[{"amount_due": None, "gross_fee": 0}]]
-    assert client.get("/api/records/1/quote").status_code == 409
-
-
-def test_usage_locks_and_account_mutation(client, db):
-    db.replies = [[{"floor_label": None, "area_name": "a", "is_enabled": True}], [{"busy": 1}]]
-    assert client.patch("/api/areas/1", json={"is_enabled": False}).status_code == 409
-    assert "XLOCK" in db.calls[0][0]
-    db.replies = [[{"area_id": 1}], [{}], [{"service_state": "OPEN"}], [{"record_id": 2}]]
-    assert client.patch("/api/spaces/1", json={"service_state": "REPAIR"}).status_code == 409
-    for change in [{"role_code": "CASHIER"}, {"is_enabled": False}]:
-        assert client.patch("/api/users/1", json=change).status_code == 409
-    assert not db.audits
-
-
-def test_publish_rule_cannot_backdate_or_mutate_old_version(client, db):
-    now = datetime(2026, 1, 2)
-    payload = dict(type_id=1, first_minutes=60, first_fee=5, free_minutes=20,
-                   step_minutes=60, step_fee=1, cap_minutes=1440, cap_fee=28)
-    db.replies = [[{"local_time": now}], [{"local_time": now}], [{"rule_id": 9}]]
-    assert client.post("/api/rules", json={**payload, "effective_at": "2026-01-01T23:59:59"}).status_code == 422
-    assert client.post("/api/rules", json={**payload, "free_minutes": 61}).status_code == 422
-    assert client.post("/api/rules", json=payload).json() == {"rule_id": 9}
-    assert "INSERT dbo.ChargingRule" in db.calls[-1][0] and db.calls[-1][1][1] == now
-    assert db.audits[0][:4] == (1, "RULE_PUBLISH", "ChargingRule", 9)
-
-
-def test_pagination_and_cashier_scope(client, db):
-    db.actor["role_code"] = "CASHIER"
-    db.replies = [[{"row_total": 12, "amount": 3}], [], [{"n": 12}]]
-    search = "车牌'%"
-    result = client.get("/api/payments", params={"plate": search, "page": 2, "page_size": 10})
-    assert result.json() == {"items": [{"amount": 3}], "total": 12}
-    statement, params = db.calls[0]
-    assert search not in statement and "collected_by=?" in statement and params == (1, search, search, 10, 10)
-    assert client.get("/api/payments?page=3&page_size=10").json() == {"items": [], "total": 12}
-    assert client.get("/api/records?page_size=101").status_code == 422
-    assert client.get("/api/logs?page=0").status_code == 422
-
-
-def test_reports_fill_gaps_and_filter_payments(client, db):
-    today = date(2026, 12, 21)
-    db.actor["role_code"] = "CASHIER"
-    db.replies = [
-        [{"today": today}], [{"day_key": today, "n": 1}], [],
-        [{"day_key": today, "channel": None, "total_revenue": 6, "payment_count": 1,
-          "parking_revenue": 6, "card_revenue": 0},
-         {"day_key": None, "channel": "CASH", "total_revenue": 6}],
-    ]
-    result = client.get("/api/reports").json()
-    assert result["today"] == "2026-12-21" and len(result["days"]) == 7
-    assert result["days"][0]["total_revenue"] == 0 and result["days"][-1]["entries"] == 1
-    assert result["days"][-1]["total_revenue"] == 6
-    assert result["channels"] == [{"channel": "CASH", "amount": 6}]
-    assert "collected_by=?" in db.calls[-1][0] and db.calls[-1][1][-1] == db.actor["user_id"]
-    assert client.get("/api/reports?date_from=2026-01-02&date_to=2026-01-01").status_code == 422
+        assert c.get("/api/students").status_code == 401
 
 
 def test_driver_contract_reads_trailing_results_and_maps_native_failures():
@@ -254,57 +140,19 @@ def test_driver_contract_reads_trailing_results_and_maps_native_failures():
 
         def nextset(self):
             self.calls += 1
-            self.description = [("answer",), ("amount",), ("paid_date",)]
+            self.description = [("answer",), ("student_no",), ("admission_date",)]
             return self.calls < 2
 
         def fetchall(self):
-            return [(7, Decimal("199999999999999999.88"), date(2026, 1, 1))]
+            return [(7, "0001", date(2026, 1, 1))]
 
     cursor = Cursor()
     assert Database(cursor).one("EXEC test ?", "token") == {
-        "answer": 7, "amount": "199999999999999999.88", "paid_date": date(2026, 1, 1),
+        "answer": 7, "student_no": "0001", "admission_date": date(2026, 1, 1),
     }
     assert cursor.calls == 2
-    for number, status in ((51404, 409), (51400, 403), (51508, 409), (None, 503), (51409, 404)):
+    for number, status in ((51404, 409), (51400, 403), (51406, 409), (None, 503), (51401, 404)):
         assert database_error(number).status_code == status
-
-
-def test_report_date_and_pagination_boundaries(client, db):
-    for invalid in ("2025-02-29", "1672531200"):
-        assert client.get("/api/reports", params={"date_from": invalid}).status_code == 422
-    db.replies = [[{"today": date(2026, 1, 1)}], [{"today": date(2026, 1, 1)}], [], [], []]
-    assert client.get("/api/reports?date_from=2024-01-01&date_to=2025-01-01").status_code == 422
-    result = client.get("/api/reports?date_from=2024-02-29&date_to=2024-02-29")
-    assert result.json()["days"][0]["date"] == "2024-02-29"
-    assert result.json()["channels"] == []
-
-
-def test_cashier_cannot_read_or_replay_other_operators_receipts(client, db):
-    db.actor["role_code"] = "CASHIER"
-    db.replies = [
-        [{"row_total": 1, "exited_by": 2, "gross_fee": 8, "amount_due": 5, "channel": "CASH", "payment_id": 3}],
-        [{"exited_by": 2}],
-        [{"card_id": 9}],
-        [{"term_id": 1, "collected_by": 2, "amount": 120, "channel": "CASH", "paid_at": "2026-10-01"},
-         {"term_id": 2, "collected_by": 1, "amount": 100, "channel": "WECHAT", "paid_at": "2026-11-01"}],
-    ]
-    stay = client.get("/api/records?status=closed").json()["items"][0]
-    assert all(stay[k] is None for k in ("gross_fee", "amount_due", "channel", "payment_id"))
-    assert client.post("/api/records/7/exit", json={"expected_amount": 5, "channel": "CASH"}).status_code == 409
-    older, own = client.get("/api/cards/9/terms").json()
-    assert (older["amount"], older["channel"], older["paid_at"]) == (None, None, None)
-    assert (own["amount"], own["channel"]) == (100, "WECHAT")
-
-
-def test_card_procedure_arguments_and_amount_precision(client, db):
-    charge = {"package_id": 7, "confirmed_amount": "12.50", "channel": "CASH"}
-    db.replies = [[{"card_id": 3, "term_id": 4}], [{"card_id": 3, "term_id": 6}], [{"card_id": 3}]]
-    assert client.post("/api/cards", json={**charge, "vehicle_id": 8}).json()["card_id"] == 3
-    assert db.calls[-1][1] == (8, 7, Decimal("12.50"), "CASH", 1)
-    assert client.post("/api/cards/3/renew", json={**charge, "expected_term_id": 4}).json()["term_id"] == 6
-    assert db.calls[-1][1] == (3, 4, 7, Decimal("12.50"), "CASH", 1)
-    assert client.post("/api/cards/3/disable").json()["card_id"] == 3
-    assert db.calls[-1] == ("EXEC dbo.usp_DisableMonthlyCard ?,?", (3, 1))
 
 
 def test_connection_failure_does_not_leak_driver_messages(monkeypatch):
@@ -319,22 +167,133 @@ def test_connection_failure_does_not_leak_driver_messages(monkeypatch):
 
     module = SimpleNamespace(connect=fail, Error=DriverError, ConnectionStringParseError=ValueError)
     monkeypatch.setitem(sys.modules, "mssql_python", module)
-    monkeypatch.setenv("PSTOP_DB_CONNECTION", "secret connection details")
+    monkeypatch.setenv("CAMPUS_DB_CONNECTION", "secret connection details")
     with TestClient(main.app, base_url=LOCAL) as c:
         result = c.get("/api/health")
         assert result.status_code == 503
         assert "secret" not in result.text
         DriverError.native_error = 51403
         result = c.get("/api/health")
-        assert result.status_code == 409 and "车位" in result.json()["detail"]
+        assert result.status_code == 409 and "入学日期" in result.json()["detail"]
 
 
-def test_search_prioritizes_exact_plate_and_zero_fee_remains_visible(client, db):
-    db.actor["role_code"] = "CASHIER"
-    db.replies = [[{"row_total": 1, "plate": "豫A00001", "exited_by": 2, "payment_id": None,
-                    "amount_due": "0.00", "gross_fee": "5.00", "channel": None}]]
-    answer = client.get("/api/records", params={"status": "closed", "plate": " 豫a·00001 "})
-    assert answer.json()["items"][0]["amount_due"] == "0.00"
-    sql, args = db.calls[-1]
-    assert "ORDER BY CASE WHEN x.plate=? THEN 0 ELSE 1 END" in sql
-    assert args[0] == args[2] == "豫A00001"
+DEPT = {"department_name": "测试院系", "department_code": "TEST"}
+MAJOR = {"major_name": "测试专业", "major_code": "TEST", "department_id": 1}
+GROUP = {"class_name": "测试班级", "class_code": "TEST", "major_id": 1, "entry_year": 2025}
+SEMESTER = {"semester_name": "测试学期", "start_date": "2025-09-01", "end_date": "2026-01-10"}
+STUDENT = {"student_no": "0001", "student_name": "测试学生", "class_id": 1, "gender": "F", "admission_date": "2025-09-01"}
+REQUEST = {"student_id": 1, "change_type": "SUSPEND", "reason": "申请休学"}
+REVIEW = {"decision": "APPROVED", "review_note": "同意"}
+
+
+@pytest.mark.parametrize(("method", "path", "body"), [
+    ("GET", "/users", None), ("GET", "/logs", None),
+    ("POST", "/departments", DEPT), ("PATCH", "/departments/1", {"department_name": "测试"}),
+    ("POST", "/majors", MAJOR), ("PATCH", "/majors/1", {"major_name": "测试"}),
+    ("POST", "/classes", GROUP), ("PATCH", "/classes/1", {"class_name": "测试"}),
+    ("POST", "/semesters", SEMESTER), ("PATCH", "/semesters/1", {"semester_name": "测试"}),
+    ("POST", "/changes/1/review", REVIEW),
+    ("PATCH", "/users/1", {"role_code": "ADMIN"}),
+    ("POST", "/users", {"username": "a", "display_name": "甲", "role_code": "ADMIN",
+                        "password": secrets.token_urlsafe()}),
+])
+def test_role_enforced(client, db, method, path, body):
+    db.actor["role_code"] = "REGISTRAR"
+    assert client.request(method, "/api" + path, json=body).status_code == 403
+    assert not db.calls
+
+
+@pytest.mark.parametrize(("path", "payload"), [
+    ("/students", STUDENT | {"gender": "other"}),
+    ("/students", STUDENT | {"status": "GRADUATED"}),
+    ("/students", STUDENT | {"created_by": 1}),
+    ("/students", STUDENT | {"student_no": "   "}),
+    ("/students", STUDENT | {"student_name": "𠮷" * 33}),
+    ("/students", STUDENT | {"class_id": False}),
+    ("/students", STUDENT | {"admission_date": "2025-02-29"}),
+    ("/students", STUDENT | {"admission_date": 123456789}),
+    ("/registrations", {"student_id": 0, "semester_id": 3}),
+    ("/changes", REQUEST | {"change_type": "TRANSFER_MAJOR"}),
+    ("/changes", REQUEST | {"target_class_id": 2}),
+    ("/changes", REQUEST | {"reason": "a" * 501}),
+    ("/changes", REQUEST | {"reason": "\t"}),
+    ("/changes/1/review", REVIEW | {"review_note": ""}),
+    ("/changes/1/review", REVIEW | {"decision": "PENDING"}),
+    ("/semesters", SEMESTER | {"end_date": "2024-02-29"}),
+    ("/classes", GROUP | {"entry_year": 10000}),
+])
+def test_invalid_data(client, db, path, payload):
+    assert client.post("/api" + path, json=payload).status_code == 422
+    assert not db.calls
+
+
+@pytest.mark.parametrize(("path", "payload", "key"), [
+    ("departments", DEPT, "department"),
+    ("majors", MAJOR, "major"),
+    ("classes", GROUP, "class"),
+    ("semesters", SEMESTER, "semester"),
+])
+def test_catalog_add_and_rename(client, db, path, payload, key):
+    db.replies = [[{key + "_id": 8}], [{key + "_id": 8}], []]
+    assert client.post("/api/" + path, json=payload).json() == {key + "_id": 8}
+    assert db.audits[0][1] == key.upper() + "_CREATE"
+    assert client.patch(f"/api/{path}/8", json={key + "_name": "更名"}).json() == {"ok": True}
+    assert db.calls[1][1] == ("更名", 8)
+    assert client.patch(f"/api/{path}/8", json=payload).status_code == 422
+    assert client.get("/api/" + path).json() == []
+
+
+def test_student_routes_and_submission_use_session_actor(client, db):
+    db.actor["role_code"] = "REGISTRAR"
+    db.replies = [[{"student_id": 5}], [{"student_id": 5}], [{"registration_id": 7}], [{"request_id": 8}]]
+    assert client.post("/api/students", json=STUDENT).json() == {"student_id": 5}
+    assert db.calls[-1][1] == ("0001", "测试学生", "F", date(2025, 9, 1), 1, 1)
+    assert client.patch("/api/students/5", json={"student_name": "更名", "gender": "F"}).json()["ok"]
+    assert db.calls[-1][1] == ("更名", "F", 5)
+    assert client.patch("/api/students/5", json=STUDENT).status_code == 422
+    assert client.post("/api/registrations", json={"student_id": 5, "semester_id": 6}).json()["registration_id"] == 7
+    assert db.calls[-1] == ("EXEC dbo.usp_RegisterStudent ?,?,?", (5, 6, 1))
+    assert client.post("/api/changes", json=REQUEST).json()["request_id"] == 8
+    assert db.calls[-1] == ("EXEC dbo.usp_SubmitChange ?,?,?,?,?", (1, "SUSPEND", None, "申请休学", 1))
+
+
+def test_approval_and_student_history(client, db):
+    db.replies = [[{"request_id": 8, "status": "APPROVED"}], [{"student_id": 7}], [], [{"request_id": 8}]]
+    assert client.post("/api/changes/8/review", json=REVIEW).json()["status"] == "APPROVED"
+    assert db.calls[-1] == ("EXEC dbo.usp_ReviewChange ?,?,?,?", (8, "APPROVED", "同意", 1))
+    assert client.get("/api/students/7").json() == {
+        "student": {"student_id": 7}, "registrations": [], "changes": [{"request_id": 8}],
+    }
+    assert all(args == (7,) for _, args in db.calls[1:])
+
+
+@pytest.mark.parametrize("path", ["students", "registrations", "changes"])
+def test_query_pagination_and_safe_params(client, db, path):
+    db.replies = [[{"row_total": 11, "student_id": 13}], [], [{"n": 11}]]
+    key = "'_测试%"
+    response = client.get("/api/" + path, params={"page": 2, "page_size": 10, "q": key})
+    assert response.json() == {"total": 11, "items": [{"student_id": 13}]}
+    sql, args = db.calls[0]
+    assert key not in sql and args == (key, key, key, 10, 10)
+    assert client.get(f"/api/{path}?page=2").json() == {"items": [], "total": 11}
+    assert client.get(f"/api/{path}?page_size=101").status_code == 422
+
+
+def test_reports_empty_term_and_rollup(client, db):
+    today = {"today": date(2025, 9, 1)}
+    db.replies = [[today], [], [], []]
+    r = client.get("/api/reports").json()
+    assert r["semester_id"] is None and r["student_count"] == r["pending_count"] == 0
+    db.replies = [[today], []]
+    assert client.get("/api/reports?semester_id=7").status_code == 404
+    row = dict(student_count=4, active_count=1, suspended_count=1, withdrawn_count=1, graduated_count=1, registered_count=2)
+    db.replies = [[today], [{"semester_id": 1}], [row, row], [{"pending": 1}, {"pending": 2}]]
+    r = client.get("/api/reports?semester_id=1").json()
+    assert r["student_count"] == 8 and r["registered_count"] == 4 and r["pending_count"] == 3
+
+
+def test_multiline_notes_allowed_but_no_controls_in_codes(client, db):
+    db.replies = [[{"request_id": 1}]]
+    response = client.post("/api/changes", json=REQUEST | {"reason": "第一行\r\n第二行"})
+    assert response.status_code == 200 and db.calls[-1][1][-2] == "第一行\n第二行"
+    assert client.post("/api/students", json=STUDENT | {"student_no": "1\n2"}).status_code == 422

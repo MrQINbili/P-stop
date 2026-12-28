@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1300" role="img" aria-labelledby="title desc">
+<title id="title">大学学籍管理系统 E-R 图</title>
+<desc id="desc">院系下设专业和班级，学生参与学期注册和学籍异动。下方列出经办用户与业务的关联。</desc>
+<rect width="100%" height="100%" fill="#F6F7F4"/>
+<text x="64" y="74" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="39" text-anchor="start">大学学籍管理系统  /  E-R 图</text>
+<text x="64" y="116" fill="#006958" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="22" text-anchor="start">教学组织、学生档案与业务记录</text>
+<text x="1720" y="70" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="22" text-anchor="end">1  恰好一个　　 0..1  零或一个　　 0..N  零至多个</text>
+<text x="1720" y="115" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="end">连线两端标示实体数量 · PK 表示主键 · 仅列主要属性</text>
+<polyline points="400,217 504,217" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="408" y="208" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="496" y="208" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">0..N</text>
+<text x="452" y="236" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">开设</text>
+<polyline points="840,217 944,217" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="848" y="208" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="936" y="208" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">0..N</text>
+<text x="892" y="236" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">设置</text>
+<polyline points="1112,284 1112,502" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="1122" y="306" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="1122" y="493" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..N</text>
+<rect x="1088" y="379" width="48" height="28" rx="0" fill="#F6F7F4" stroke="none"/>
+<text x="1112" y="400" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">归属</text>
+<polyline points="1012,284 1012,368 585,368 585,502" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="1022" y="306" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="595" y="493" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..N</text>
+<rect x="774" y="354" width="48" height="28" rx="0" fill="#F6F7F4" stroke="none"/>
+<text x="798" y="375" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">原班</text>
+<polyline points="1048,284 1048,436 757,436 757,502" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="1058" y="306" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..1</text>
+<text x="767" y="493" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..N</text>
+<rect x="869" y="422" width="66" height="28" rx="0" fill="#F6F7F4" stroke="none"/>
+<text x="902" y="443" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">目标班</text>
+<polyline points="1280,217 1552,217 1552,502" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="1288" y="208" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="1562" y="493" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..N</text>
+<rect x="1492" y="345" width="120" height="28" rx="0" fill="#F6F7F4" stroke="none"/>
+<text x="1552" y="366" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">注册时所在班</text>
+<polyline points="944,569 840,569" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="936" y="560" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">1</text>
+<text x="848" y="560" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..N</text>
+<text x="892" y="588" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">异动</text>
+<polyline points="1280,569 1384,569" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="1288" y="560" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="1376" y="560" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">0..N</text>
+<text x="1332" y="588" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">注册</text>
+<polyline points="1552,720 1552,636" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="1562" y="711" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="1562" y="658" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..N</text>
+<rect x="1510" y="664" width="84" height="28" rx="0" fill="#F6F7F4" stroke="none"/>
+<text x="1552" y="685" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">所属学期</text>
+<polyline points="400,1032 504,1032" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="408" y="1023" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="496" y="1023" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">0..N</text>
+<text x="452" y="1051" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">授权</text>
+<polyline points="840,1032 944,1032" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="848" y="1023" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="936" y="1023" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">0..N</text>
+<text x="892" y="1051" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">记录</text>
+<rect x="64" y="150" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="82" y="186" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">院系</text>
+<text x="382" y="185" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">Department</text>
+<rect x="82" y="201" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="82" y="232" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  department_id</text>
+<text x="82" y="263" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">院系代码、名称</text>
+<rect x="504" y="150" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="522" y="186" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">专业</text>
+<text x="822" y="185" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">Major</text>
+<rect x="522" y="201" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="522" y="232" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  major_id</text>
+<text x="522" y="263" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">专业代码、名称</text>
+<rect x="944" y="150" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="962" y="186" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">行政班</text>
+<text x="1262" y="185" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">ClassGroup</text>
+<rect x="962" y="201" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="962" y="232" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  class_id</text>
+<text x="962" y="263" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">班级代码、名称、入学年份</text>
+<rect x="944" y="502" width="336" height="134" rx="12" fill="#123D46" stroke="#BECBCB"/>
+<text x="962" y="538" fill="white" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">学生</text>
+<text x="1262" y="537" fill="#D3EEE8" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">Student</text>
+<rect x="962" y="553" width="300" height="1" rx="0" fill="#65908D" stroke="none"/>
+<text x="962" y="584" fill="white" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  student_id</text>
+<text x="962" y="615" fill="#D3EEE8" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">学号、姓名、入学日期、状态</text>
+<rect x="1384" y="502" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="1402" y="538" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">学期注册</text>
+<text x="1702" y="537" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">Registration</text>
+<rect x="1402" y="553" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="1402" y="584" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  registration_id</text>
+<text x="1402" y="615" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">办理时班级、注册时间</text>
+<rect x="1384" y="720" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="1402" y="756" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">学期</text>
+<text x="1702" y="755" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">Semester</text>
+<rect x="1402" y="771" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="1402" y="802" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  semester_id</text>
+<text x="1402" y="833" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">学期名称、起止日期</text>
+<rect x="504" y="502" width="336" height="134" rx="12" fill="#006958" stroke="#BECBCB"/>
+<text x="522" y="538" fill="white" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">异动申请</text>
+<text x="822" y="537" fill="#D3EEE8" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">ChangeRequest</text>
+<rect x="522" y="553" width="300" height="1" rx="0" fill="#65908D" stroke="none"/>
+<text x="522" y="584" fill="white" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  request_id</text>
+<text x="522" y="615" fill="#D3EEE8" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">类型、原班、目标班、审核状态</text>
+<rect x="64" y="965" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="82" y="1001" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">角色</text>
+<text x="382" y="1000" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">Role</text>
+<rect x="82" y="1016" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="82" y="1047" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  role_id</text>
+<text x="82" y="1078" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">角色代码、名称</text>
+<rect x="504" y="965" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="522" y="1001" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">系统用户</text>
+<text x="822" y="1000" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">SysUser</text>
+<rect x="522" y="1016" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="522" y="1047" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  user_id</text>
+<text x="522" y="1078" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">登录名、显示名称、启用标志</text>
+<rect x="944" y="965" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="962" y="1001" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">操作日志</text>
+<text x="1262" y="1000" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">OperationLog</text>
+<rect x="962" y="1016" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="962" y="1047" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  log_id</text>
+<text x="962" y="1078" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">操作时间、对象、事件、摘要</text>
+<text x="64" y="418" fill="#006958" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="23" text-anchor="start">异动记录</text>
+<text x="64" y="465" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="21" text-anchor="start">申请时保存原班和学籍状态。</text>
+<text x="64" y="507" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="21" text-anchor="start">仅转专业或转班需要目标班。</text>
+<text x="64" y="549" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="21" text-anchor="start">同一学生最多有一笔待审申请。</text>
+<text x="64" y="741" fill="#006958" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="23" text-anchor="start">注册名册</text>
+<text x="64" y="786" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="21" text-anchor="start">学生与学期通过注册记录建立多对多联系。同一名学生在同一学期最多登记一次。</text>
+<text x="64" y="830" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="21" text-anchor="start">注册时保留办理当时的班级，后续异动不改写已有注册记录。</text>
+<rect x="64" y="899" width="1656" height="1" rx="0" fill="#CAD4D4" stroke="none"/>
+<text x="64" y="940" fill="#006958" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="22" text-anchor="start">账号权限与业务经办</text>
+<text x="1400" y="1006" fill="#006958" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="21" text-anchor="start">审核分工</text>
+<text x="1400" y="1045" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="20" text-anchor="start">管理员审核他人申请，</text>
+<text x="1400" y="1081" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="20" text-anchor="start">驳回时不修改学生档案。</text>
+<text x="64" y="1142" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="23" text-anchor="start">经办人外键</text>
+<text x="235" y="1142" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">以下字段均引用系统用户的 user_id。每位用户可经办多条记录。</text>
+<rect x="64" y="1165" width="790" height="1" rx="0" fill="#CAD4D4" stroke="none"/>
+<text x="64" y="1200" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="19" text-anchor="start">建档</text>
+<text x="190" y="1200" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="500" font-size="19" text-anchor="start">Student.created_by</text>
+<text x="844" y="1200" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="700" font-size="19" text-anchor="end">1</text>
+<rect x="904" y="1165" width="790" height="1" rx="0" fill="#CAD4D4" stroke="none"/>
+<text x="904" y="1200" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="19" text-anchor="start">注册</text>
+<text x="1030" y="1200" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="500" font-size="19" text-anchor="start">Registration.registered_by</text>
+<text x="1684" y="1200" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="700" font-size="19" text-anchor="end">1</text>
+<rect x="64" y="1230" width="790" height="1" rx="0" fill="#CAD4D4" stroke="none"/>
+<text x="64" y="1265" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="19" text-anchor="start">提交申请</text>
+<text x="190" y="1265" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="500" font-size="19" text-anchor="start">ChangeRequest.submitted_by</text>
+<text x="844" y="1265" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="700" font-size="19" text-anchor="end">1</text>
+<rect x="904" y="1230" width="790" height="1" rx="0" fill="#CAD4D4" stroke="none"/>
+<text x="904" y="1265" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="19" text-anchor="start">审核</text>
+<text x="1030" y="1265" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="500" font-size="19" text-anchor="start">ChangeRequest.reviewed_by</text>
+<text x="1684" y="1265" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="700" font-size="19" text-anchor="end">0..1</text>
+</svg>

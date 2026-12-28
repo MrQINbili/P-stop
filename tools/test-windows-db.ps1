@@ -22,7 +22,7 @@ if (-not ($versions -match '\b17\.0\b')) {
 }
 $major = 17
 
-$instance = 'PStop' + [guid]::NewGuid().ToString('N')
+$instance = 'Campus' + [guid]::NewGuid().ToString('N')
 & $localDB create $instance "$major.0" -s
 if ($LASTEXITCODE -ne 0) { throw "Could not start LocalDB $major.0." }
 $server = "(localdb)\$instance"
@@ -43,9 +43,9 @@ SELECT SERVERPROPERTY('ProductVersion') AS engine_version, SERVERPROPERTY('Editi
 & $sqlcmd -S $server -d master -C -E -b -Q $probe
 if ($LASTEXITCODE -ne 0) { throw 'LocalDB Windows authentication failed.' }
 
-$env:PSTOP_TEST_SERVER = $server
-$env:PSTOP_TEST_MAJOR = "$major"
-$env:PSTOP_TEST_PIPE = $pipe
-@("PSTOP_TEST_SERVER=$server", "PSTOP_TEST_MAJOR=$major", "PSTOP_TEST_PIPE=$pipe") |
+$env:CAMPUS_TEST_SERVER = $server
+$env:CAMPUS_TEST_MAJOR = "$major"
+$env:CAMPUS_TEST_PIPE = $pipe
+@("CAMPUS_TEST_SERVER=$server", "CAMPUS_TEST_MAJOR=$major", "CAMPUS_TEST_PIPE=$pipe") |
     Add-Content -LiteralPath $env:GITHUB_ENV -Encoding UTF8
 Split-Path $sqlcmd -Parent | Add-Content -LiteralPath $env:GITHUB_PATH -Encoding UTF8

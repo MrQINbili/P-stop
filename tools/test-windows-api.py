@@ -5,9 +5,7 @@ import os
 import re
 import secrets
 import sys
-import time
 from concurrent.futures import ThreadPoolExecutor
-from decimal import Decimal
 from http.cookiejar import CookieJar
 from threading import Barrier
 from urllib import error, parse, request
@@ -17,9 +15,9 @@ def test_origin():
     env = os.environ
     if not (__debug__ and sys.platform == "win32" and env.get("GITHUB_ACTIONS") == "true"
             and env.get("RUNNER_ENVIRONMENT") == "github-hosted" and env.get("RUNNER_OS") == "Windows"
-            and re.fullmatch(r"\(localdb\)\\PStop[a-f0-9]{32}", env.get("PSTOP_TEST_SERVER", ""), re.I)):
+            and re.fullmatch(r"\(localdb\)\\Campus[a-f0-9]{32}", env.get("CAMPUS_TEST_SERVER", ""), re.I)):
         raise SystemExit("Requires an isolated GitHub-hosted Windows LocalDB runner.")
-    origin = env["PSTOP_E2E_URL"].rstrip("/").removesuffix("/api")
+    origin = env["CAMPUS_E2E_URL"].rstrip("/").removesuffix("/api")
     if not re.fullmatch(r"http://127\.0\.0\.1:[0-9]{1,5}", origin):
         raise SystemExit("Expected an HTTP loopback URL with a port.")
     return origin
@@ -39,7 +37,7 @@ class Client:
 
     def call(self, method, path, body=None, expected=200):
         data = None if body is None else json.dumps(body).encode()
-        headers = {"Content-Type": "application/json", "X-PStop-Request": "1", "Origin": self.origin}
+        headers = {"Content-Type": "application/json", "X-Campus-Request": "1", "Origin": self.origin}
         req = request.Request(self.origin + "/api" + path, data, headers, method=method)
         try:
             response = self.opener.open(req, timeout=45)
@@ -52,7 +50,7 @@ class Client:
                 raise AssertionError(f"{method} {path.split('?')[0]} expected {expected}, got {response.status}")
             raw = response.read()
             assert b"password_hash" not in raw
-            return json.loads(raw, parse_float=Decimal)
+            return json.loads(raw)
 
     def get(self, path, expected=200, **filters):
         query = "?" + parse.urlencode(filters) if filters else ""
@@ -65,156 +63,152 @@ class Client:
         return self.call("PATCH", path, body, expected)
 
 
-def accounts(admin, cashier):
+def accounts(admin, registrar):
     print("API: sessions, role isolation, password changes", flush=True)
     assert admin.get("/health")["ok"]
     admin.get("/auth/me", 401)
     actor = admin.post("/auth/login", {
-        "username": os.environ["PSTOP_E2E_ADMIN"], "password": os.environ["PSTOP_E2E_PASSWORD"],
+        "username": os.environ["CAMPUS_E2E_ADMIN"], "password": os.environ["CAMPUS_E2E_PASSWORD"],
     })
     assert actor["role_code"] == "ADMIN"
     admin.patch(f"/users/{actor['user_id']}", {"is_enabled": False}, 409)
-    login = {"username": "api-e2e-cashier", "password": secrets.token_urlsafe(24)}
-    uid = admin.post("/users", {**login, "display_name": "API-E2E", "role_code": "CASHIER"})["user_id"]
+    login = {"username": "api-e2e-registrar", "password": secrets.token_urlsafe(24)}
+    uid = admin.post("/users", {**login, "display_name": "API-E2E", "role_code": "REGISTRAR"})["user_id"]
     assert any(user["user_id"] == uid for user in admin.get("/users"))
-    assert cashier.post("/auth/login", login)["user_id"] == uid
-    cashier.get("/users", 403)
-    cashier.get("/logs", 403)
+    assert registrar.post("/auth/login", login)["user_id"] == uid
+    registrar.get("/users", 403)
+    registrar.get("/logs", 403)
     admin.patch(f"/users/{uid}", {"is_enabled": False})
-    cashier.get("/auth/me", 401)
+    registrar.get("/auth/me", 401)
     admin.patch(f"/users/{uid}", {"is_enabled": True})
-    cashier.post("/auth/login", login)
+    registrar.post("/auth/login", login)
     new = secrets.token_urlsafe(24)
-    cashier.post("/auth/password", {"current_password": login["password"], "new_password": new})
-    cashier.get("/auth/me", 401)
-    cashier.post("/auth/login", {**login, "password": new})
-    assert cashier.get("/auth/me")["role_code"] == "CASHIER"
+    registrar.post("/auth/password", {"current_password": login["password"], "new_password": new})
+    registrar.get("/auth/me", 401)
+    registrar.post("/auth/login", {**login, "password": new})
+    assert registrar.get("/auth/me")["role_code"] == "REGISTRAR"
     return uid
 
 
-def facility(admin, cashier):
-    print("API: spaces, batch rollback and rate validation", flush=True)
-    area = admin.post("/areas", {"area_code": "API-E2E", "area_name": "API-E2E"})["area_id"]
-    batch = {"area_id": area, "codes": ["E-1", "E-2"], "space_type": "普通"}
-    cashier.post("/spaces/batch", batch, 403)
-    admin.post("/spaces/batch", batch)
-    admin.post("/spaces/batch", {**batch, "codes": ["E-3", "E-1"]}, 409)
-    slots = {s["code"]: s["space_id"] for s in admin.get("/spaces") if s["area_id"] == area}
-    assert slots.keys() == set(batch["codes"])
-    admin.patch(f"/spaces/{slots['E-2']}", {"service_state": "REPAIR"})
-    default = next(t["type_id"] for t in admin.get("/types") if t["type_name"] == "小型汽车")
-    type_id = admin.post("/types", {"type_name": "API-E2E"})["type_id"]
-    # Zero free minutes allow real positive settlement without modifying the database clock.
-    rule = dict(type_id=type_id, free_minutes=0, first_minutes=60, first_fee=5,
-                step_minutes=60, step_fee=1, cap_minutes=1440, cap_fee=28)
-    cashier.post("/rules", rule, 403)
-    admin.post("/rules", {**rule, "step_minutes": 0}, 422)
-    rule_id = admin.post("/rules", rule)["rule_id"]
-    assert any(r["rule_id"] == rule_id and r["is_current"] for r in admin.get("/rules"))
-    return area, slots, default, rule
+def catalog(admin, registrar):
+    print("API: directory and semester setup", flush=True)
+    org = {"department_code": "API-E2E", "department_name": "接口测试院系"}
+    registrar.post("/departments", org, 403)
+    dept = admin.post("/departments", org)["department_id"]
+    admin.post("/departments", org, 409)
+    admin.patch(f"/departments/{dept}", {"department_name": "接口测试学院"})
+    other = admin.post("/departments", {"department_code": "API-ALT", "department_name": "异动测试学院"})["department_id"]
+    assert any(d["department_id"] == dept for d in registrar.get("/departments"))
+    majors = [admin.post("/majors", {"department_id": uid, "major_code": f"API-M{i}",
+                                    "major_name": f"测试专业{i}"})["major_id"]
+              for i, uid in enumerate([dept, other])]
+    admin.patch(f"/majors/{majors[0]}", {"major_name": "接口测试专业"})
+    assert len(registrar.get("/majors")) >= 2
+    report = admin.get("/reports")
+    assert report["semester_id"] is None and report["student_count"] == 0
+    today = report["today"]
+    classes = [admin.post("/classes", {"major_id": major, "class_code": f"API-C{i}",
+                                      "class_name": f"测试班{i}", "entry_year": int(today[:4])})["class_id"]
+               for i, major in enumerate([majors[0], majors[0], majors[1]])]
+    admin.patch(f"/classes/{classes[0]}", {"class_name": "接口测试班"})
+    assert len(registrar.get("/classes")) >= 3
+    term = admin.post("/semesters", {"semester_name": "接口临时学期",
+                                   "start_date": today, "end_date": today})["semester_id"]
+    admin.patch(f"/semesters/{term}", {"semester_name": "接口测试学期"})
+    assert any(s["semester_id"] == term for s in registrar.get("/semesters"))
+    return dept, classes, term, today
 
 
-def contend(admin, cashier, area, slots, default):
-    print("API: simultaneous entries and free exit", flush=True)
-    data = dict(space_id=slots["E-1"], type_id=default)
-    admin.post("/entries", {**data, "plate": " "}, 422)
-    admin.post("/entries", {**data, "plate": "豫Z9EA01", "space_id": slots["E-2"]}, 409)
+def change(client, student_id, kind, target=None, expected=200):
+    return client.post("/changes", {"student_id": student_id, "change_type": kind,
+                                   "target_class_id": target, "reason": "接口测试"}, expected)
+
+
+def review(client, req, decision="APPROVED", expected=200):
+    return client.post(f"/changes/{req['request_id']}/review", {
+        "decision": decision, "review_note": "接口审批测试",
+    }, expected)
+
+
+def simultaneous(admin, registrar, task, field):
     ready = Barrier(2)
 
-    def enter(client, plate):
+    def attempt(client):
         ready.wait(timeout=15)
-        return client.post("/entries", {**data, "plate": plate}, (200, 409))
+        return task(client)
 
     with ThreadPoolExecutor(max_workers=2) as pool:
-        results = list(pool.map(enter, [admin, cashier], ["豫Z9EA01", "豫Z9EA02"]))
-    assert sum("detail" in result for result in results) == 1
-    record = next(r["record_id"] for r in results if "record_id" in r)
-    active = admin.get("/records", status="active", plate="豫Z9EA")
-    assert active["total"] == 1 and active["items"][0]["record_id"] == record
-    assert next(a["occupied_count"] for a in admin.get("/areas") if a["area_id"] == area) == 1
-    admin.patch(f"/areas/{area}", {"is_enabled": False}, 409)
-    admin.patch(f"/spaces/{slots['E-1']}", {"service_state": "REPAIR"}, 409)
-    quote = cashier.get(f"/records/{record}/quote")
-    assert Decimal(quote["amount_due"]) == 0
-    receipt = cashier.post(f"/records/{record}/exit", {"expected_amount": 0, "channel": None})
-    assert receipt["payment_id"] is None
-    assert admin.get("/payments", plate="豫Z9EA")["total"] == 0
-
-
-def settle(admin, cashier, space_id, rule):
-    print("API: rate snapshot, amount checks, idempotent paid exit", flush=True)
-    plate = "豫Z9EB01"
-    data = dict(plate=plate, space_id=space_id, type_id=rule["type_id"])
-    entry = cashier.post("/entries", data)
-    path = f"/records/{entry['record_id']}"
-    deadline = time.monotonic() + 15
-    while cashier.get(path + "/quote")["total_seconds"] < 1:
-        if time.monotonic() > deadline:
-            raise AssertionError("Database clock did not advance")
-        time.sleep(0.2)
-    admin.post("/rules", {**rule, "first_fee": 7})
-    quote = cashier.get(path + "/quote")
-    assert quote["rule_id"] == entry["rule_id"] and Decimal(quote["amount_due"]) == 5
-    charge = {"expected_amount": 5, "channel": "CASH"}
-    cashier.post(path + "/exit", {**charge, "expected_amount": 7}, 409)
-    first = cashier.post(path + "/exit", charge)
-    assert first["payment_id"] and first == cashier.post(path + "/exit", charge)
-    cashier.get(path + "/quote", 404)
-    history = admin.get("/records", plate=plate, status="closed")
-    assert history["total"] == 1 and history["items"][0]["payment_id"] == first["payment_id"]
-    payments = cashier.get("/payments", plate=plate, kind="parking")
-    assert payments["total"] == 1 and Decimal(payments["items"][0]["amount"]) == 5
-
-
-def cards(admin, cashier, space_id, rule):
-    print("API: card payment, coverage, renewal replay and disable", flush=True)
-    plate = "豫Z9EC01"
-    vehicle = admin.post("/vehicles", {"plate": plate, "type_id": rule["type_id"]})["vehicle_id"]
-    assert cashier.get("/vehicles", plate=plate)["items"][0]["vehicle_id"] == vehicle
-    pkg = dict(type_id=rule["type_id"], package_name="API-E2E", months=1, price="12.50")
-    package = admin.post("/packages", pkg)["package_id"]
-    assert any(row["package_id"] == package for row in cashier.get("/packages"))
-    charge = dict(package_id=package, confirmed_amount="12.50", channel="WECHAT")
-    issue = admin.post("/cards", {**charge, "vehicle_id": vehicle})
-    path = f"/cards/{issue['card_id']}"
-    assert cashier.get("/cards", plate=plate)["items"][0]["status"] == "ACTIVE"
-    record = cashier.post("/entries", {"plate": plate, "space_id": space_id})["record_id"]
-    quote = cashier.get(f"/records/{record}/quote")
-    assert quote["covered_seconds"] == quote["total_seconds"] and Decimal(quote["amount_due"]) == 0
-    cashier.post(f"/records/{record}/exit", {"expected_amount": 0})
-    renew = {**charge, "expected_term_id": issue["term_id"]}
-    assert cashier.post(path + "/renew", renew)["valid_from"] == issue["valid_until"]
-    cashier.post(path + "/renew", renew, 409)
-    terms = cashier.get(path + "/terms")
-    assert len(terms) == 2 and terms[1]["amount"] is None
-    assert cashier.get("/payments", plate=plate, kind="card")["total"] == 1
-    assert admin.get("/payments", plate=plate, kind="card")["total"] == 2
-    cashier.post(path + "/disable", expected=403)
-    admin.post(path + "/disable")
-    assert cashier.get("/cards", plate=plate)["items"][0]["status"] == "DISABLED"
-    admin.patch(f"/packages/{package}", {"is_enabled": False})
+        results = list(pool.map(attempt, [admin, registrar]))
+    assert sum(field in r for r in results) == 1
+    assert sum("detail" in r for r in results) == 1
 
 
 def main():
     origin = test_origin()
-    admin, cashier = Client(origin), Client(origin)
-    uid = accounts(admin, cashier)
-    area, slots, default, rule = facility(admin, cashier)
-    contend(admin, cashier, area, slots, default)
-    settle(admin, cashier, slots["E-1"], rule)
-    cards(admin, cashier, slots["E-1"], rule)
-    print("API: cashier report, audit and session logout", flush=True)
-    stats = cashier.get("/reports")
-    assert sum(Decimal(day["total_revenue"]) for day in stats["days"]) == Decimal("17.50")
-    assert sum(Decimal(row["amount"]) for row in stats["channels"]) == Decimal("17.50")
+    admin, registrar = Client(origin), Client(origin)
+    uid = accounts(admin, registrar)
+    dept, classes, term, today = catalog(admin, registrar)
+
+    print("API: student files and concurrent enrollment", flush=True)
+    student = dict(student_no="000API01", student_name="合成测试甲", gender="F", admission_date=today, class_id=classes[0])
+    sid = registrar.post("/students", student)["student_id"]
+    admin.post("/students", student, 409)
+    admin.patch(f"/students/{sid}", {"status": "GRADUATED"}, 422)
+    registrar.patch(f"/students/{sid}", {"student_name": "合成测试乙", "gender": "F"})
+    assert admin.get("/students", q=student["student_no"], department_id=dept)["items"][0]["student_name"] == "合成测试乙"
+    reg = dict(student_id=sid, semester_id=term)
+    simultaneous(admin, registrar, lambda c: c.post("/registrations", reg, (200, 409)), "registration_id")
+    assert registrar.get("/registrations", semester_id=term)["total"] == 1
+
+    print("API: approval separation, rejection, no duplicate pending requests", flush=True)
+    own = change(admin, sid, "SUSPEND")
+    review(admin, own, expected=403)
+    review(registrar, own, expected=403)
+    second = Client(origin)
+    second.post("/auth/login", {"username": os.environ["CAMPUS_E2E_ADMIN"], "password": os.environ["CAMPUS_E2E_PASSWORD"]})
+    review(second, own, expected=403)
+    reviewer = Client(origin)
+    login = {"username": "api-e2e-reviewer", "password": secrets.token_urlsafe(24)}
+    rid = admin.post("/users", {**login, "display_name": "接口复核", "role_code": "ADMIN"})["user_id"]
+    reviewer.post("/auth/login", login)
+    review(reviewer, own, "REJECTED")
+    assert registrar.get(f"/students/{sid}")["student"]["status"] == "ACTIVE"
+    change(registrar, sid, "TRANSFER_CLASS", classes[2], 409)
+    req = change(registrar, sid, "TRANSFER_CLASS", classes[1])
+    change(admin, sid, "SUSPEND", expected=409)
+    assert admin.get("/changes", status="PENDING")["total"] == 1
+    simultaneous(admin, reviewer, lambda c: review(c, req, expected=(200, 409)), "request_id")
+    review(admin, req, expected=409)
+    assert admin.get(f"/students/{sid}")["student"]["class_id"] == classes[1]
+
+    print("API: historical class, suspension, resumption, graduation and withdrawal", flush=True)
+    review(admin, change(registrar, sid, "TRANSFER_MAJOR", classes[2]))
+    detail = registrar.get(f"/students/{sid}")
+    assert detail["student"]["class_id"] == classes[2]
+    assert detail["registrations"][0]["class_id"] == classes[0]
+    report = registrar.get("/reports", semester_id=term)
+    original = next(d for d in report["departments"] if d["department_id"] == dept)
+    assert original["registered_count"] == 1 and original["student_count"] == 0
+    review(admin, change(registrar, sid, "SUSPEND"))
+    registrar.post("/registrations", reg, 409)
+    assert registrar.get(f"/students/{sid}")["student"]["status"] == "SUSPENDED"
+    review(admin, change(registrar, sid, "RESUME"))
+    review(admin, change(registrar, sid, "GRADUATE"))
+    change(registrar, sid, "SUSPEND", expected=409)
+    alternate = registrar.post("/students", {**student, "student_no": "000API02"})["student_id"]
+    review(admin, change(registrar, alternate, "WITHDRAW"))
+    report = registrar.get("/reports")
+    assert report["graduated_count"] == report["withdrawn_count"] == 1
+    assert report["pending_count"] == report["active_count"] == 0
     logs = admin.get("/logs", page_size=100)["items"]
-    assert {"RULE_PUBLISH", "CARD_RENEW", "EXIT"} <= {log["action_code"] for log in logs}
-    cashier.post("/auth/logout")
-    cashier.get("/auth/me", 401)
-    admin.patch(f"/users/{uid}", {"is_enabled": False})
-    admin.patch(f"/areas/{area}", {"is_enabled": False})
+    assert {"REGISTER", "STUDENT_UPDATE", "CHANGE_REJECT", "CHANGE_APPROVE"} <= {r["action_code"] for r in logs}
+    for client in [registrar, reviewer, second]:
+        client.post("/auth/logout")
+        client.get("/auth/me", 401)
+    for user_id in (uid, rid):
+        admin.patch(f"/users/{user_id}", {"is_enabled": False})
     admin.post("/auth/logout")
-    print("PASS - Windows API end-to-end checks", flush=True)
+    print("PASS - university records API end-to-end checks")
 
 
 if __name__ == "__main__":

@@ -3,7 +3,7 @@
   --xs: .25rem; --s: .5rem; --m: .75rem; --l: 1rem; --xl: 1.25rem; --xxl: 1.5rem; --pad: 2rem; --block: 3rem;
   --tiny: .75rem; --small: .8125rem; --text: .875rem; --large: 1rem; --heading: 1.625rem; --number: 1.875rem;
   --ink: #19293f; --muted: #5f7087; --line: #dfe6ee; --subtle: #eef2f7; --canvas: #f4f7fb; --paper: #fff;
-  --primary: #235dcc; --active: #1749a5; --ice: #edf4ff; --blue-border: #c4d8f9;
+  --primary: #135d81; --active: #0f4767; --ice: #e8f4f8; --blue-border: #b8dbe8;
   --teal: #007765; --mint: #e8f7f2; --mint-border: #b8e4d9; --green: #0e9980;
   --amber: #925108; --peach: #fff5df; --bad: #ad2f33; --rose: #fff1f0;
   --nav-bg: #192e48; --nav-hover: #263e59; --nav-selected: #335479; --nav-text: #d0dceb;
@@ -12,7 +12,7 @@
   --r: .5rem; --round: .875rem; --pill: 100vmax; --sm: 1.125rem; --control: 2.5rem;
   --nav-width: 14rem; --top: 4rem; --content: 100rem; --field-width: 12rem; --form: 29rem; --dialog: 34rem; --wide: 48rem;
   --slow: .3s; --fast: .16s; --ease: cubic-bezier(.2,.8,.3,1);
-  --empty-height: 12rem; --chart: 13rem; --cell: 8rem; --space-height: 7rem;
+  --empty-height: 12rem; --chart: 13rem; --cell: 8rem; --catalog: 18rem;
   font-synthesis: none; text-rendering: optimizeLegibility; font-variant-numeric: tabular-nums;
   background: var(--canvas); color: var(--ink);
 }
@@ -97,7 +97,6 @@ tbody tr:hover {background:var(--canvas)}
 td .actions {gap:var(--l);flex-wrap:nowrap}
 td.wrap {min-width:var(--field-width);white-space:normal;overflow-wrap:anywhere}
 .num {text-align:right}
-.plate {font-weight:650;letter-spacing:.035em}
 .toolbar {gap:var(--m);align-items:end}
 .toolbar>label,.toolbar>select {width:auto;min-width:0;max-width:100%}
 .toolbar>.search {flex:1;min-width:min(var(--field-width),100%);max-width:var(--form)}
@@ -150,13 +149,9 @@ nav a.router-link-active svg {color:var(--nav-accent)}
 .gate-info {display:flex;flex-direction:column;position:relative;overflow:hidden;background:var(--gate-bg);padding:clamp(var(--xxl),5vw,6rem);color:var(--paper)}
 .gate-info .brand {padding:0;font-size:var(--xxl)}
 .gate-copy {margin-top:clamp(var(--pad),10vh,8rem);position:relative;z-index:1}
-.gate-copy h1 {font-size:clamp(2.25rem,3.8vw,4.625rem);line-height:1.3;letter-spacing:.01em}
+.gate-copy h1 {font-size:clamp(1.5rem,3.3vw,4rem);line-height:1.3;letter-spacing:.01em}
 .gate-copy p {font-size:var(--large);letter-spacing:.16em;color:var(--nav-accent);margin-bottom:var(--l)}
-.lot-art {color:var(--gate-line);width:100%;height:auto;position:absolute;bottom:-8%;right:0;overflow:visible;pointer-events:none}
-.lot-art .arriving {color:var(--mint-border)}
-.baylines,.dashline,.direction {stroke:var(--gate-line);stroke-width:2;fill:none}
-.dashline {stroke-dasharray:10 14}
-.direction {stroke:var(--nav-accent);stroke-width:6}
+.campus-art {color:var(--nav-accent);stroke:currentColor;fill:none;stroke-width:2;max-height:32vh;width:100%;margin-top:auto}
 .gate main {display:grid;place-items:center;padding:var(--xxl)}
 .gate-form {width:min(100%,var(--form))}
 .gate-form h1 {font-size:var(--number)}
@@ -191,7 +186,7 @@ nav a.router-link-active svg {color:var(--nav-accent)}
   .gate {display:flex;flex-direction:column}
   .gate-info {padding:var(--l) var(--xl)}
   .gate-info .brand {height:var(--block);font-size:var(--xl)}
-  .gate-copy,.lot-art,.crumb span,.crumb svg,.top-user span {display:none}
+  .gate-copy,.campus-art,.crumb span,.crumb svg,.top-user span {display:none}
   .gate main {padding:var(--pad) var(--xl)}
   .desk main,.panel,dialog {padding:var(--l)}
   .heading {margin-bottom:var(--l)}
@@ -214,3 +209,15 @@ nav a.router-link-active svg {color:var(--nav-accent)}
   .metrics .value {font-size:var(--xl)}
 }
 @media(max-width:23rem) {.metrics {grid-template-columns:minmax(0,1fr)}}
+textarea {font:inherit;color:inherit;background:var(--paper);padding:var(--m);width:100%;border:var(--border);border-radius:var(--r);resize:vertical;min-height:var(--block)}
+.toolbar select {max-width:var(--catalog)}
+.break {overflow-wrap:anywhere;white-space:pre-line}
+.hero {background:var(--ice);border-color:var(--blue-border)}
+.hero h2 {color:var(--active)}
+.hero p {margin-top:var(--xs);color:var(--muted)}
+.metric {display:grid;gap:var(--m);color:var(--ink)}
+.metric svg {color:var(--primary)}
+.sheet {display:grid;gap:var(--s)}
+.sheet article {border-top:var(--border);padding:var(--m) 0;overflow-wrap:anywhere}
+fieldset {min-width:0}
+@media(max-width:44rem) {.toolbar select {max-width:100%}}

@@ -14,7 +14,7 @@ from urllib import error, request
 
 ROOT = Path(__file__).resolve().parents[1]
 API = ROOT / "services" / "api"
-STATE = API / ".pstop"
+STATE = API / ".campus"
 SESSION = STATE / "running.bin"
 CONFIG = STATE / "connection.bin"
 
@@ -23,10 +23,10 @@ def check_runner():
     env = os.environ
     if not (__debug__ and sys.platform == "win32" and env.get("GITHUB_ACTIONS") == "true"
             and env.get("RUNNER_ENVIRONMENT") == "github-hosted" and env.get("RUNNER_OS") == "Windows"
-            and re.fullmatch(r"\(localdb\)\\PStop[a-f0-9]{32}", env.get("PSTOP_TEST_SERVER", ""), re.I)
-            and re.fullmatch(r"np:\\\\\.\\pipe\\LOCALDB#[a-f0-9]+\\tsql\\query", env.get("PSTOP_TEST_PIPE", ""), re.I)):
+            and re.fullmatch(r"\(localdb\)\\Campus[a-f0-9]{32}", env.get("CAMPUS_TEST_SERVER", ""), re.I)
+            and re.fullmatch(r"np:\\\\\.\\pipe\\LOCALDB#[a-f0-9]+\\tsql\\query", env.get("CAMPUS_TEST_PIPE", ""), re.I)):
         raise SystemExit("Expected the temporary Windows LocalDB instance created by this CI run.")
-    if CONFIG.exists() or SESSION.exists() or env.get("PSTOP_DB_CONNECTION"):
+    if CONFIG.exists() or SESSION.exists() or env.get("CAMPUS_DB_CONNECTION"):
         raise SystemExit("Refusing to reuse existing application state.")
 
 
@@ -44,7 +44,7 @@ class Browser:
                                          request.HTTPCookieProcessor(CookieJar()))
 
     def api(self, path, body=None, token=None):
-        headers = {"Origin": self.origin, "X-PStop-Request": "1", "Content-Type": "application/json"}
+        headers = {"Origin": self.origin, "X-Campus-Request": "1", "Content-Type": "application/json"}
         if token:
             headers["X-Setup-Token"] = token
         data = None if body is None else json.dumps(body).encode()
@@ -59,7 +59,7 @@ def command():
     system = Path(os.environ["SystemRoot"]) / "System32"
     child = subprocess.Popen(
         [system / "cmd.exe", "/d", "/c", "一键启动.cmd"], cwd=ROOT,
-        env={**os.environ, "PSTOP_NO_BROWSER": "1", "PYTHONUTF8": "1"},
+        env={**os.environ, "CAMPUS_NO_BROWSER": "1", "PYTHONUTF8": "1"},
         stdin=subprocess.DEVNULL,
     )
     try:
@@ -101,20 +101,20 @@ def configure(browser, fragment, admin, password):
     token = fragment.removeprefix("#setup=")
     assert browser.api("setup").get("locked") is True
     assert browser.api("setup", token=token)["required"] is True
-    form = {"database": "PStopCI_" + secrets.token_hex(8), "server": os.environ["PSTOP_TEST_SERVER"]}
+    form = {"database": "CampusCI_" + secrets.token_hex(8), "server": os.environ["CAMPUS_TEST_SERVER"]}
     try:
         probe = browser.api("setup", form, token)
     except error.HTTPError as exc:
         if exc.code != 400:
             raise
         print("LocalDB instance name probe failed; retrying the local pipe", flush=True)
-        form["server"] = os.environ["PSTOP_TEST_PIPE"]
+        form["server"] = os.environ["CAMPUS_TEST_PIPE"]
         probe = browser.api("setup", form, token)
     assert probe == {"needs_admin": True} and not CONFIG.exists(), "Unexpected first-run probe"
     print("Launcher: create dedicated database and first administrator", flush=True)
     # Exercise the real first-launch form. Keep the one-time token out of arguments and logs.
-    env = dict(os.environ, PSTOP_E2E_ADMIN=admin, PSTOP_E2E_PASSWORD=password, PSTOP_E2E_URL=browser.origin,
-               PSTOP_SETUP_FRAGMENT=fragment, PSTOP_SETUP_INSTANCE=form["server"], PSTOP_SETUP_NAME=form["database"])
+    env = dict(os.environ, CAMPUS_E2E_ADMIN=admin, CAMPUS_E2E_PASSWORD=password, CAMPUS_E2E_URL=browser.origin,
+               CAMPUS_SETUP_FRAGMENT=fragment, CAMPUS_SETUP_INSTANCE=form["server"], CAMPUS_SETUP_NAME=form["database"])
     subprocess.run(["node", "apps/admin/tests/live.mjs", "--setup"], cwd=ROOT, env=env, check=True, timeout=180)
     saved = read_private(CONFIG)
     assert saved["database"] == form["database"] and saved["server"] == form["server"]
@@ -128,7 +128,7 @@ def main():
     admin = "ci-admin-" + secrets.token_hex(6)
     password = secrets.token_urlsafe(32)
     # Never write these child-only variables into the runner's shared environment file.
-    env = dict(os.environ, PSTOP_E2E_ADMIN=admin, PSTOP_E2E_PASSWORD=password, PYTHONUTF8="1")
+    env = dict(os.environ, CAMPUS_E2E_ADMIN=admin, CAMPUS_E2E_PASSWORD=password, PYTHONUTF8="1")
 
     print("Launcher: start with no saved configuration", flush=True)
     with command() as child:
@@ -140,18 +140,18 @@ def main():
             assert another.wait(timeout=90) == 0
         assert child.poll() is None and SESSION.read_bytes() == session
         subprocess.run([sys.executable, "tools/test-windows-api.py"], cwd=ROOT, check=True,
-                       env=dict(env, PSTOP_E2E_URL=browser.origin), timeout=300)
+                       env=dict(env, CAMPUS_E2E_URL=browser.origin), timeout=300)
 
     print("Launcher: restart, restore DPAPI configuration and verify retained data", flush=True)
     with command() as child:
         browser, fragment = wait_ready(child, session)
         assert fragment == "" and browser.api("setup") == {"required": False}
         assert browser.api("auth/login", {"username": admin, "password": password})["role_code"] == "ADMIN"
-        assert any(area["area_code"] == "API-E2E" for area in browser.api("areas"))
+        assert any(area["department_code"] == "API-E2E" for area in browser.api("departments"))
         browser.api("auth/logout", {})
         print("Launcher: live browser checks", flush=True)
         subprocess.run(["node", "apps/admin/tests/live.mjs"], cwd=ROOT, check=True,
-                       env=dict(env, PSTOP_E2E_URL=browser.origin), timeout=300)
+                       env=dict(env, CAMPUS_E2E_URL=browser.origin), timeout=300)
     print("PASS - Windows startup, setup, restart, retention, API and UI")
 
 

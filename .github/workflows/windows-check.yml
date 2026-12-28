@@ -22,18 +22,18 @@ jobs:
           $env:UV_PYTHON_NO_REGISTRY = 'true'
           "" | & .\一键启动.cmd --build-only
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          if (!(Test-Path 'apps/admin/.pstop-runtime/node-*/node-*/node.exe')) { throw 'Portable Node not found' }
-          if (!(Test-Path 'services/api/.pstop-runtime/python/*/python.exe')) { throw 'Portable Python not found' }
+          if (!(Test-Path 'apps/admin/.campus-runtime/node-*/node-*/node.exe')) { throw 'Portable Node not found' }
+          if (!(Test-Path 'services/api/.campus-runtime/python/*/python.exe')) { throw 'Portable Python not found' }
       - name: Verify SQL assertions in separate empty database
-        if: always() && env.PSTOP_TEST_MAJOR == '17'
+        if: always() && env.CAMPUS_TEST_MAJOR == '17'
         shell: pwsh
         working-directory: database
         run: |
-          sqlcmd -C -E -S $env:PSTOP_TEST_SERVER -d master -b -Q "CREATE DATABASE [PStopValidation]"
+          sqlcmd -C -E -S $env:CAMPUS_TEST_SERVER -d master -b -Q "CREATE DATABASE [CampusValidation]"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          sqlcmd -C -E -S $env:PSTOP_TEST_SERVER -d PStopValidation -b -I -f 65001 -i verify.sql
+          sqlcmd -C -E -S $env:CAMPUS_TEST_SERVER -d CampusValidation -b -I -f 65001 -i verify.sql
       - name: Launch and exercise setup, API, restart and browser
-        if: always() && steps.build.outcome == 'success' && env.PSTOP_TEST_SERVER != ''
+        if: always() && steps.build.outcome == 'success' && env.CAMPUS_TEST_SERVER != ''
         shell: pwsh
         env:
           UV_OFFLINE: 'true'

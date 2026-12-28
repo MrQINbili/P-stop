@@ -60,7 +60,7 @@ function save() {
 </script>
 
 <template>
-  <Heading sub="管理员可调整权限，收费员可办理停车与月卡业务、核对本人收款。">
+  <Heading sub="管理员可调整权限，学籍员可建档、注册和提交异动申请。">
     <button class="btn primary" @click="open('add')"><UserPlus/>新增用户</button>
   </Heading>
   <section class="panel">
@@ -97,7 +97,7 @@ function save() {
             <option v-for="(label,key) in roles" :key="key" :value="key">{{ label }}</option>
           </select>
         </label>
-        <p class="notice" v-if="draft.role_code==='ADMIN' && current?.role_code!=='ADMIN'">管理员可管理全部账号、费率和收款信息。</p>
+        <p class="notice" v-if="draft.role_code==='ADMIN' && current?.role_code!=='ADMIN'">管理员可审核学籍异动、维护教学基础数据和用户权限。</p>
       </template>
       <p v-else class="notice">{{ current?.display_name }}（{{ current?.username }}）</p>
       <template v-if="mode==='password' || mode==='add'">

@@ -44,33 +44,22 @@ function submit() {
 <template>
   <div class="gate">
     <div class="gate-info">
-      <div class="brand"><img src="/mark.svg" alt="" /><span>P-Stop</span></div>
+      <div class="brand"><img src="/mark.svg" alt="" /><span>学籍管理</span></div>
       <div class="gate-copy">
-        <p>停车场管理系统</p>
-        <h1>每次进出，<br>清晰可查。</h1>
+        <p>教务管理　／　学籍业务</p>
+        <h1>高校学籍管理系统</h1>
       </div>
-      <svg class="lot-art" viewBox="0 0 540 320" aria-hidden="true">
-        <defs>
-          <g id="vehicle">
-            <rect x="4" y="6" width="54" height="99" rx="14" fill="currentColor"/>
-            <path d="M12 29Q31 24 50 29L47 44H15ZM15 76H47L50 90Q31 94 12 90Z" fill="var(--gate-bg)"/>
-            <path d="M9 38V81M53 38V81M11 18H20M42 18H51" stroke="var(--gate-bg)" stroke-width="3"/>
-          </g>
-        </defs>
-        <g transform="rotate(-22,270,170)">
-          <path d="M-40 96V-40H700V96M50 96V-40M140 96V-40M230 96V-40M320 96V-40M410 96V-40M500 96V-40M590 96V-40M-40 214V350H700V214M50 214V350M140 214V350M230 214V350M320 214V350M410 214V350M500 214V350M590 214V350" class="baylines" />
-          <path d="M-70 156H600" class="dashline"/>
-          <use href="#vehicle" x="64" y="-27"/><use href="#vehicle" x="154" y="229"/>
-          <use href="#vehicle" x="244" y="-27" class="arriving"/>
-          <use href="#vehicle" x="334" y="229"/><use href="#vehicle" x="424" y="-27"/>
-          <path d="M212 156H306M279 129L306 156L279 183" class="direction"/>
-        </g>
+      <svg class="campus-art" viewBox="0 0 560 230" aria-hidden="true">
+        <path d="M0 208H560M40 196H520M70 196V98H490V196M148 196V85L280 26L412 85V196M148 100H412M148 112H412M136 182H424M124 190H436M280 26V2M280 3H316L308 12L316 21H280"/>
+        <circle cx="280" cy="69" r="16"/><path d="M280 59V69L289 74"/>
+        <path v-for="x in [169,209,249,298,338,378]" :key="x" :d="'M'+x+' 112v70h12v-70'"/>
+        <path v-for="x in [80,103,126,420,443,466]" :key="x" :d="'M'+x+' 115h12v24h-12z m0 38h12v24h-12z'"/>
       </svg>
     </div>
     <main>
       <form class="gate-form stack" @submit.prevent="submit">
         <div class="gate-label"><Database v-if="setup.required"/><LockKeyhole v-else/>{{ setup.required ? '首次设置' : '账号登录' }}</div>
-        <h1>{{ setup.required ? (create ? '创建管理员' : '连接停车场数据库') : '欢迎回来' }}</h1>
+        <h1>{{ setup.required ? (create ? '创建管理员' : '连接学籍数据库') : '欢迎回来' }}</h1>
         <template v-if="setup.locked"><p>请重新双击“一键启动”，从自动打开的页面继续配置。</p></template>
         <template v-else>
           <template v-if="setup.required && !create">
@@ -89,7 +78,7 @@ function submit() {
             <small v-if="config.trust_certificate">仅限已核实身份的实训服务器。此选项会跳过证书验证。</small>
           </template>
           <template v-else>
-            <p v-if="create" class="muted">将在 {{ config.database }} 中初始化系统并写入小型车费率。管理账号用于登录停车场系统。</p>
+            <p v-if="create" class="muted">将在 {{ config.database }} 中建立学籍档案库。此账号用于管理院系、人员与审批。</p>
             <label>{{ create ? '管理员账号' : '登录账号' }}<input v-model.trim="credentials.username" required maxlength="64" autocomplete="username" /></label>
             <label>{{ create ? '设置密码' : '登录密码' }}
               <span class="password-box">

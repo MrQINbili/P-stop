@@ -53,9 +53,9 @@ function Get-PortableTool($cache, $name, $url, $hash, $relativeExe) {
 }
 
 function Initialize-Api {
-    $cache = Join-Path $api '.pstop-runtime'
+    $cache = Join-Path $api '.campus-runtime'
     $lockHash = Get-LocalDigest (Join-Path $api 'requirements.txt')
-    $stamp = Join-Path $api '.venv\pstop.sha256'
+    $stamp = Join-Path $api '.venv\campus.sha256'
     if ((Test-Path -LiteralPath $python) -and (Test-Path -LiteralPath $stamp) -and
         [IO.File]::ReadAllText($stamp) -eq $lockHash) {
         & $python -I -c 'import sys, fastapi, mssql_python, uvicorn; sys.exit(sys.version_info[:2] != (3,12))'
@@ -91,7 +91,7 @@ function Get-FrontendManifest {
 }
 
 function Initialize-Frontend {
-    $cache = Join-Path $admin '.pstop-runtime'
+    $cache = Join-Path $admin '.campus-runtime'
     $stamp = Join-Path $cache 'frontend.manifest'
     if ((Test-Path -LiteralPath 'dist\index.html') -and (Test-Path -LiteralPath $stamp) -and
         [IO.File]::ReadAllText($stamp) -eq (Get-FrontendManifest)) { return }
@@ -117,7 +117,7 @@ function Initialize-Frontend {
         if ($LASTEXITCODE -ne 0) { throw '前端依赖安装失败，请检查网络和上方提示后重试。' }
         [IO.File]::WriteAllText($deps, $lockHash)
     }
-    Write-Host '正在构建停车场管理网页…'
+    Write-Host '正在构建学籍管理网页…'
     & $node $npm run build
     if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath 'dist\index.html')) { throw '网页构建失败。' }
     [IO.File]::WriteAllText($stamp, (Get-FrontendManifest))
@@ -125,8 +125,8 @@ function Initialize-Frontend {
 
 try {
     if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { throw '请使用 Windows x64 的 64 位 PowerShell 启动。' }
-    Write-Host '停车场管理系统 | 检查运行环境'
-    $cache = Join-Path $api '.pstop-runtime'
+    Write-Host '高校学籍管理系统 | 检查运行环境'
+    $cache = Join-Path $api '.campus-runtime'
     [IO.Directory]::CreateDirectory($cache) | Out-Null
     try { $handle = [IO.File]::Open((Join-Path $cache 'build.lock'), 'OpenOrCreate', 'ReadWrite', 'None') }
     catch [IO.IOException] { throw '另一个启动窗口正在准备运行环境，请等待它完成。' }
