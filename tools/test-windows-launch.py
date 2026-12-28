@@ -197,8 +197,7 @@ def main():
         with command() as another:
             assert another.wait(timeout=90) == 0
         assert child.poll() is None and SESSION.read_bytes() == session
-        subprocess.run([sys.executable, "tools/test-windows-api.py"], cwd=ROOT, check=True,
-                       env=dict(env, CAMPUS_E2E_URL=browser.origin), timeout=300)
+
 
     simulate_old_review_rules()
     print("Launcher: restart, restore DPAPI configuration and verify retained data", flush=True)
@@ -206,6 +205,8 @@ def main():
         browser, fragment = wait_ready(child, session)
         assert fragment == "" and browser.api("setup") == {"required": False}
         assert browser.api("auth/login", {"username": admin, "password": password})["role_code"] == "ADMIN"
+        subprocess.run([sys.executable, "tools/test-windows-api.py"], cwd=ROOT, check=True,
+                       env=dict(env, CAMPUS_E2E_URL=browser.origin), timeout=300)
         assert any(area["department_code"] == "API-E2E" for area in browser.api("departments"))
         browser.api("auth/logout", {})
         print("Launcher: live browser checks", flush=True)
