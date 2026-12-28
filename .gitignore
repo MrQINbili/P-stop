@@ -29,5 +29,7 @@ __pycache__/
 playwright-report/
 test-results/
 *.tsbuildinfo
-/成品/停车场管理系统实训报告.docx
-/成品/停车场管理系统实训报告.pdf
+.campus/
+.campus-runtime/
+/成品/*实训报告.docx
+/成品/*实训报告.pdf

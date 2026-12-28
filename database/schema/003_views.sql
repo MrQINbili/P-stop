@@ -2,59 +2,39 @@ SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 
-CREATE OR ALTER VIEW dbo.v_SpaceStatus AS
-SELECT a.area_id, a.area_code, a.area_name, a.is_enabled AS area_enabled,
-       s.space_id, s.code, s.space_type, s.service_state, p.record_id,
-       CONVERT(bit, CASE WHEN p.record_id IS NULL THEN 0 ELSE 1 END) AS occupied,
-       CONVERT(bit, CASE WHEN a.is_enabled = 1 AND s.service_state = 'OPEN'
-                          AND p.record_id IS NULL THEN 1 ELSE 0 END) AS is_available
-FROM dbo.Space AS s
-JOIN dbo.ParkingArea AS a ON a.area_id = s.area_id
-LEFT JOIN dbo.ParkingRecord AS p ON p.space_id = s.space_id AND p.exited_at IS NULL;
+CREATE OR ALTER VIEW dbo.v_StudentRoster AS
+SELECT s.*, c.class_code, c.class_name, c.entry_year, m.major_id, m.major_code, m.major_name,
+       d.department_id, d.department_code, d.department_name, u.display_name AS created_by_name
+FROM dbo.Student AS s
+JOIN dbo.ClassGroup AS c ON c.class_id = s.class_id
+JOIN dbo.Major AS m ON m.major_id = c.major_id
+JOIN dbo.Department AS d ON d.department_id = m.department_id
+JOIN dbo.SysUser AS u ON u.user_id = s.created_by;
 GO
 
-CREATE OR ALTER VIEW dbo.v_CurrentParking AS
-SELECT p.record_id, p.vehicle_id, v.plate, p.space_id, s.area_id, s.code,
-       p.entered_at, p.entered_by, p.rule_id, p.card_id
-FROM dbo.ParkingRecord AS p
-JOIN dbo.Vehicle AS v ON v.vehicle_id = p.vehicle_id
-JOIN dbo.Space AS s ON s.space_id = p.space_id
-WHERE p.exited_at IS NULL;
+-- 注册时的班级独立保存，转专业后仍能核对当时的注册名册。
+CREATE OR ALTER VIEW dbo.v_RegistrationHistory AS
+SELECT r.*, s.student_no, s.student_name, sem.semester_name, c.class_code, c.class_name, c.entry_year,
+       m.major_id, m.major_name, d.department_id, d.department_name, u.display_name AS registered_by_name
+FROM dbo.Registration AS r
+JOIN dbo.Student AS s ON s.student_id = r.student_id
+JOIN dbo.Semester AS sem ON sem.semester_id = r.semester_id
+JOIN dbo.ClassGroup AS c ON c.class_id = r.class_id
+JOIN dbo.Major AS m ON m.major_id = c.major_id
+JOIN dbo.Department AS d ON d.department_id = m.department_id
+JOIN dbo.SysUser AS u ON u.user_id = r.registered_by;
 GO
 
-CREATE OR ALTER VIEW dbo.v_DailyRevenue AS
-SELECT CONVERT(date, paid_at) AS revenue_date,
-       SUM(CASE WHEN record_id IS NOT NULL THEN amount ELSE 0 END) AS parking_revenue,
-       SUM(CASE WHEN term_id IS NOT NULL THEN amount ELSE 0 END) AS card_revenue,
-       SUM(amount) AS total_revenue, COUNT_BIG(*) AS payment_count
-FROM dbo.Payment
-GROUP BY CONVERT(date, paid_at);
-GO
-
--- 有效期为左闭右开，返回当前覆盖的权益期，不把未来续期提前计入。
-CREATE OR ALTER VIEW dbo.v_ActiveMonthlyCard AS
-SELECT c.card_id, c.vehicle_id, v.plate, t.term_id, t.package_id, t.valid_from, t.valid_until
-FROM dbo.MonthlyCard AS c
-JOIN dbo.Vehicle AS v ON v.vehicle_id = c.vehicle_id
-JOIN dbo.CardTerm AS t ON t.card_id = c.card_id
-CROSS JOIN (SELECT dbo.fn_LocalNow() AS local_time) AS clock
-WHERE t.valid_from <= clock.local_time AND t.valid_until > clock.local_time
-  AND (c.disabled_at IS NULL OR c.disabled_at > clock.local_time);
-GO
-
-CREATE OR ALTER VIEW dbo.v_AreaUsage AS
-WITH counts AS (
-    SELECT a.area_id, a.area_code, a.area_name, COUNT(s.space_id) AS total_count,
-           COUNT(CASE WHEN s.is_available = 1 THEN 1 END) AS available_count,
-           COUNT(CASE WHEN s.occupied = 1 THEN 1 END) AS occupied_count,
-           COUNT(CASE WHEN s.area_enabled = 1 AND s.service_state = 'OPEN' THEN 1 END) AS open_count,
-           COUNT(CASE WHEN s.area_enabled = 1 AND s.service_state = 'OPEN'
-                       AND s.occupied = 1 THEN 1 END) AS used_open_count
-    FROM dbo.ParkingArea AS a
-    LEFT JOIN dbo.v_SpaceStatus AS s ON s.area_id = a.area_id
-    GROUP BY a.area_id, a.area_code, a.area_name
-)
-SELECT area_id, area_code, area_name, total_count, open_count, available_count, occupied_count,
-       CONVERT(decimal(5,2), 100.0 * used_open_count / NULLIF(open_count,0)) AS usage_percent
-FROM counts;
+CREATE OR ALTER VIEW dbo.v_ChangeHistory AS
+SELECT q.*, s.student_no, s.student_name, c.class_name AS from_class_name, m.major_name AS from_major_name,
+       dest.class_name AS target_class_name, dm.major_name AS target_major_name,
+       actor.display_name AS submitted_by_name, reviewer.display_name AS reviewed_by_name
+FROM dbo.ChangeRequest AS q
+JOIN dbo.Student AS s ON s.student_id = q.student_id
+JOIN dbo.ClassGroup AS c ON c.class_id = q.from_class_id
+JOIN dbo.Major AS m ON m.major_id = c.major_id
+JOIN dbo.SysUser AS actor ON actor.user_id = q.submitted_by
+LEFT JOIN dbo.ClassGroup AS dest ON dest.class_id = q.target_class_id
+LEFT JOIN dbo.Major AS dm ON dm.major_id = dest.major_id
+LEFT JOIN dbo.SysUser AS reviewer ON reviewer.user_id = q.reviewed_by;
 GO

@@ -4,14 +4,14 @@ import sys
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
-sql = (root / 'database/schema/001_parking.sql').read_text(encoding='utf-8')
+sql = (root / 'database/schema/001_students.sql').read_text(encoding='utf-8')
 target = root / 'docs/字段字典.md'
 lines = [
     '# SQL Server 2025 字段字典',
     '供开发者和报告作者核对字段、必填条件、主外键和索引。',
-    '请修改[建表源文件](../database/schema/001_parking.sql)中的定义和中文注释，再运行 [生成工具](../tools/render_dictionary.py)。',
+    '请修改[建表源文件](../database/schema/001_students.sql)中的定义和中文注释，再运行 [生成工具](../tools/render_dictionary.py)。',
     '',
-    'IDENTITY 为自增主键。金额单位为元，时间精度为秒。表内约束和索引保留 SQL 原文，业务规则见[数据模型](数据模型.md)。',
+    'IDENTITY 为自增主键。业务日期精确到日，操作时间按郑州本地时间精确到秒。表内约束和索引保留 SQL 原文，业务规则见[数据模型](数据模型.md)。',
 ]
 tables = re.findall(r'CREATE TABLE dbo\.\[(\w+)\] \( -- ([^\n]+)\n(.*?)\n\);', sql, re.S)
 if len(tables) != sql.count('CREATE TABLE ') or not tables:

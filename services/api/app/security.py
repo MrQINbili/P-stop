@@ -11,7 +11,7 @@ from fastapi import HTTPException, Request
 
 from .db import database
 
-COOKIE = "pstop_session"
+COOKIE = "campus_session"
 LIFETIME = 12 * 60 * 60
 _hasher = PasswordHasher()
 _lock = Lock()
@@ -72,7 +72,7 @@ def access(request: Request, *, admin: bool = False):
         rows = db.query(
             f"""SELECT {USER_COLUMNS} FROM dbo.SysUser AS u {lock}
                 JOIN dbo.[Role] AS r ON r.role_id=u.role_id
-                WHERE u.user_id=? AND u.is_enabled=1 AND r.role_code IN ('ADMIN','CASHIER')""",
+                WHERE u.user_id=? AND u.is_enabled=1 AND r.role_code IN ('ADMIN','REGISTRAR')""",
             uid,
         )
         if not rows:

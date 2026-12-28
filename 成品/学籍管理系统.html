@@ -1,0 +1,868 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大学学籍管理系统 · 数据库系统原理专业实践周</title>
+<style>
+:root {
+  --font:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+  --mono:Consolas,"SFMono-Regular",Menlo,monospace;
+  --ink:#162c44; --dim:#344c63; --gray:#49617a; --blue:#245987; --line:#c5d1de;
+  --paper:#fff; --tint:#eef4f9; --soft:#f8fafc; --inverse:white; --hot:#bedcf7;
+  --dark:#142e4b; --asphalt:#213e5d; --overlay:#10283bf7; --glass:var(--blue);
+  --scale:min(1.45cqw,2.32cqh); --pad:5.8cqw; --gap:1em; --xs:.5em; --lg:1.5em;
+  --h:2.28em; --hero:3.65em; --text:1.18em; --label:.94em; --fine:.82em; --script:1.02em;
+  --nav:2rem; --round:.3rem; --bar:3px; --hotzone:90px; --line-height:1.56;
+}
+* {box-sizing:border-box}
+body,h1,h2,h3,p,pre,figure {margin:0}
+body {font-family:var(--font);background:var(--paper);overflow:hidden;font-variant-numeric:tabular-nums;color:var(--ink)}
+.stage {height:100dvh;width:100%;display:grid;place-items:center}
+.deck {position:relative;width:100%;height:100%;container-type:size}
+.slide {
+  position:absolute;inset:0;background:var(--paper);display:flex;flex-direction:column;
+  padding:7.5cqh var(--pad) 4.75cqh;font-size:var(--scale);visibility:hidden;opacity:0;
+  transition:opacity var(--fade),visibility var(--fade);
+}
+.active,.audit .slide {visibility:visible;opacity:1;z-index:1}
+.kicker {font-weight:600;font-size:var(--label);line-height:1.3;letter-spacing:.055em;color:var(--blue);margin-bottom:.7em}
+.title {font-size:var(--h);line-height:1.28;font-weight:700;letter-spacing:.01em}
+.foot {display:flex;align-items:center;justify-content:space-between;line-height:1.35;color:var(--gray);
+  border-top:1px solid var(--line);padding-top:.8em;font-size:var(--fine)}
+.pg {font-family:var(--mono)}
+.body {flex:1;display:flex;flex-direction:column;justify-content:center;gap:var(--lg);padding:var(--gap) 0}
+.cover {background:var(--soft);text-align:center;border-top:.48em solid var(--dark)}
+.cover .body {gap:var(--lg);align-items:center;padding-bottom:3em}
+.cover .title {font-size:var(--hero);letter-spacing:.06em}
+.cover .kicker {font-size:1.24em;margin:0;letter-spacing:.14em}
+.cover .title::after {content:"";display:block;margin:.58em auto 0;width:1.42em;border-bottom:.045em solid var(--blue)}
+.cover .sub {font-size:1.35em;color:var(--dim);letter-spacing:.08em}
+.lead,.note,.sub {line-height:var(--line-height);text-wrap:pretty}
+.lead {font-size:1.3em;font-weight:550;color:var(--blue)}
+.note {font-size:1.06em;color:var(--dim);border-left:.16em solid var(--blue);padding-left:.85em}
+.agenda {display:grid;grid-template-columns:1fr 1fr;column-gap:4em;row-gap:1.6em}
+.agenda a {display:grid;grid-template-columns:2em 1fr;gap:.32em .65em;border-top:1px solid var(--line);padding-top:.9em;color:inherit;text-decoration:none}
+.agenda a:hover h3,.agenda a:focus h3 {text-decoration:underline}
+.agenda .idx {grid-row:1 / 3;font-size:1.22em}
+.agenda p {font-size:1.06em;color:var(--dim);line-height:1.5}
+h3 {font-size:1.31em;line-height:1.4;font-weight:650}
+.idx {font-family:var(--mono);color:var(--blue);font-weight:600}
+.rows {display:flex;flex-direction:column}
+.row {display:grid;grid-template-columns:24% 1fr;gap:1.6em;align-items:baseline;padding:1.28em 0;border-top:1px solid var(--line)}
+.row h3 {font-size:1.22em;color:var(--blue)}
+.row p,.step p,.point p,.entity p {font-size:var(--text);color:var(--dim);line-height:var(--line-height);text-wrap:pretty}
+.steps {display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:2em}
+.step {position:relative}
+.step h3 {padding:.7em 0;border-block:1px solid var(--line);margin-bottom:.8em;color:var(--blue)}
+.step + .step::before {content:"→";position:absolute;left:-1.15em;top:.45em;font-size:1.46em;color:var(--blue)}
+.branch {align-self:center;text-align:center;background:var(--dark);color:var(--inverse);padding:.6em 2em}
+.tree {display:grid;grid-template-columns:repeat(4,1fr);position:relative;gap:var(--gap);padding-top:1.6em}
+.tree::before {content:"";position:absolute;inset:0 calc(12.5% - .375em) auto;border-top:2px solid var(--blue)}
+.tree::after {content:"";position:absolute;left:50%;top:calc(-1 * var(--lg));height:var(--lg);border-left:2px solid var(--blue)}
+.point {position:relative;text-align:center}
+.point::before {content:"";position:absolute;left:50%;bottom:100%;height:1.6em;border-left:2px solid var(--blue)}
+.point h3 {background:var(--tint);padding:.55em .1em;margin-bottom:.65em}
+.point p {padding:0 .25em;font-size:1.1em}
+table {width:100%;border-collapse:collapse;line-height:1.42;font-size:1.12em}
+td,th {padding:.72em .85em;text-align:left;border-bottom:1px solid var(--line)}
+th {font-weight:650;background:var(--tint);border-top:2px solid var(--blue)}
+td:first-child {font-weight:600;color:var(--blue);white-space:nowrap}
+.compact td,.compact th {padding-block:.51em}
+.ident td:first-child,.schema td:nth-child(2),.files td:nth-child(2) {font:500 .96em/1.42 var(--mono)}
+.entities {display:flex;align-items:center;gap:var(--gap)}
+.entity {flex:1;text-align:center;border:1px solid var(--line)}
+.entity h3 {padding:.72em .4em;background:var(--tint);color:var(--blue)}
+.entity:nth-child(3) {flex:1.4}
+.entity:nth-child(3) h3 {background:var(--dark);color:var(--paper)}
+.entity p {padding:.9em .3em}
+.entities b {font:600 1.08em var(--mono);white-space:nowrap}
+.code {background:var(--tint);padding:1.22em var(--lg);font:var(--script)/1.63 var(--mono);color:var(--dark);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4}
+.caption {font-size:var(--text);line-height:var(--line-height);color:var(--blue);font-weight:600}
+.diagram .body {align-items:center;gap:var(--gap)}
+.diagram .body svg {width:100%;max-height:52cqh;display:block}
+.diagram .note {align-self:stretch}
+.diagram .title {display:flex;align-items:baseline;justify-content:space-between}
+.zoom {position:absolute;top:10%;right:var(--pad);font-size:var(--label);background:var(--tint);color:var(--blue);border-radius:0}
+dialog {border:none;padding:0;max-width:96vw;max-height:94vh}
+dialog::backdrop {background:var(--overlay)}
+dialog svg {display:block;width:min(93vw,1500px)}
+dialog button {position:fixed;top:1%;right:2%;z-index:4}
+@media print {dialog,.zoom {display:none!important}}
+.model text {font:600 31px var(--font);fill:var(--ink);text-anchor:middle}
+.model .cardinality {font:500 27px var(--mono);fill:var(--blue)}
+@media print {.diagram .body svg {max-height:48vh}}
+[contenteditable] {outline:1px dashed var(--blue); cursor:text}
+button,select {font:inherit; border:1px solid transparent; background:var(--ink); color:var(--inverse); border-radius:var(--round); padding:.5em .8em; cursor:pointer}
+button:hover,select:hover {border-color:var(--hot)}
+[hidden] {display:none!important}
+.progress,.nav,.hot,.overview,.save,.notice {position:fixed; z-index:3}
+.progress {bottom:0; height:var(--bar); background:var(--glass); width:100%; transform-origin:left; transition:transform var(--progress)}
+.nav {right:1vw; bottom:1vh; opacity:0; transition:opacity var(--fade)}
+.nav button {width:var(--nav); height:var(--nav); padding:0; font-size:1.25rem; background:var(--gray)}
+.nav:hover,.nav:focus-within,.awake .nav {opacity:.85}
+.hot {inset:0 auto auto 0; width:var(--hotzone); height:var(--hotzone); opacity:0; padding:.5em}
+.hot:hover,.hot:focus-within {opacity:1}
+:fullscreen .hot {display:none}
+.notice {bottom:12vh; left:50%; transform:translateX(-50%); background:var(--dark); color:var(--inverse); padding:var(--gap); border-radius:var(--round)}
+.save {bottom:1vh; left:50%; transform:translateX(-50%)}
+.overview {inset:0; background:var(--overlay); color:var(--inverse); padding:5vmin; overflow:auto}
+.overview header {display:flex; align-items:center; justify-content:space-between; margin-bottom:var(--gap)}
+.grid {display:grid; grid-template-columns:repeat(4,1fr); gap:var(--gap)}
+.grid button {background:var(--asphalt); text-align:left; padding:1em; animation:rise var(--fade) both}
+.grid button span {display:block; color:var(--hot); font-family:var(--mono); margin-bottom:.65em}
+@keyframes rise {from {opacity:0;transform:translateY(var(--lift))}}
+.audit {overflow:auto}
+.audit .stage,.audit .deck {display:block; height:auto}
+.audit .deck {container-type:normal}
+.audit .slide {position:relative; aspect-ratio:var(--ratio); container-type:size; width:100%}
+.audit .slide {font-size:min(1.45vw,calc(2.32vw / var(--ratio)));padding:calc(7.5vw / var(--ratio)) 5.8vw calc(4.75vw / var(--ratio))}
+.audit :is(.progress,.nav,.hot),.editing .nav {display:none}
+.audit *,.editing *,.static * {transition:none!important; animation:none!important}
+@media (prefers-reduced-motion:reduce) {*{transition:none!important; animation:none!important}}
+@media print {
+  * {animation:none!important; transition:none!important; opacity:1!important; visibility:visible!important;
+    print-color-adjust:exact; -webkit-print-color-adjust:exact; outline:none!important}
+  body,.stage,.deck {display:block; height:auto; width:auto; overflow:visible}
+  .deck {container-type:normal}
+  .slide,.audit .slide {position:relative; height:var(--ph); width:var(--pw); font-size:min(1.45vw,2.32vh);
+    padding:7.5vh 5.8vw 4.75vh; container-type:size; break-after:page}
+  .slide:last-child {break-after:auto}
+  .progress,.nav,.hot,.save,.overview,.notice {display:none!important}
+}
+</style>
+</head>
+<body>
+<div class="stage"><main class="deck">
+<section class="slide cover">
+  <div class="body">
+    <p class="kicker">数据库系统原理课程专业实践周</p>
+    <h1 class="title">大学学籍管理系统</h1>
+    <p class="sub">学生建档、学期注册与学籍异动</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">数据库系统原理课程专业实践周</p>
+  <h2 class="title">汇报提纲</h2>
+  <div class="body">
+    <div class="agenda">
+      <a href="#3"><span class="idx">01</span><h3>实训目的</h3><p>业务问题与设计目标</p></a>
+      <a href="#4"><span class="idx">02</span><h3>系统总体设计</h3><p>功能模块、角色与办理流程</p></a>
+      <a href="#8"><span class="idx">03</span><h3>系统数据库设计</h3><p>实体关系、表结构与完整性</p></a>
+      <a href="#16"><span class="idx">04</span><h3>系统详细设计</h3><p>建档、注册与异动审核</p></a>
+      <a href="#22"><span class="idx">05</span><h3>主要程序清单</h3><p>核心源文件和关键 SQL</p></a>
+      <a href="#25"><span class="idx">06</span><h3>实训总结与体会</h3><p>验证方法与设计体会</p></a>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">一、实训目的</p>
+  <h2 class="title">实训目标与业务问题</h2>
+  <div class="body">
+    <p class="lead">学生转专业后，本学期的注册记录应当显示哪个班级？</p><div class="rows">
+      <article class="row"><h3>需求分析</h3><p>区分学生当前班级和注册时的班级，明确两种查询分别需要哪些数据。</p></article>
+      <article class="row"><h3>数据库设计</h3><p>建立学生、班级、学期与异动申请之间的联系，用约束防止重复登记。</p></article>
+      <article class="row"><h3>程序实现</h3><p>把提交与审核分开，核对身份、学籍状态及目标班级，记录处理经过。</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">二、系统总体设计</p>
+  <h2 class="title">系统功能模块</h2>
+  <div class="body">
+    <h3 class="branch">学籍管理系统</h3>
+    <div class="tree">
+      <article class="point"><h3>教学基础数据</h3><p>维护院系、专业、行政班和学期。</p></article>
+      <article class="point"><h3>学生档案</h3><p>建立学籍档案，查询学生当前归属。</p></article>
+      <article class="point"><h3>注册与异动</h3><p>办理学期注册，提交并审核异动申请。</p></article>
+      <article class="point"><h3>统计与审计</h3><p>核对名册和办理历史，追溯经办人。</p></article>
+    </div>
+    <p class="note">业务范围参考《郑州大学普通本科生学籍管理规定》。本项目用于课程实训，审批步骤按教学需要简化。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">二、系统总体设计</p>
+  <h2 class="title">从入学建档到学籍异动</h2>
+  <div class="body">
+    <div class="steps">
+      <article class="step"><h3>建立档案</h3><p>按学号识别学生，确定入学日期和初始班级。</p></article>
+      <article class="step"><h3>办理注册</h3><p>选择学期，保存办理时的班级和经办人。</p></article>
+      <article class="step"><h3>提交申请</h3><p>选择异动类型并填写原因，必要时选择目标班。</p></article>
+      <article class="step"><h3>独立审核</h3><p>管理员核对申请。通过后更新档案，驳回则维持原状。</p></article>
+    </div>
+    <p class="note">建档只需一次。学期注册按学期办理，异动仅在学籍或班级需要变更时提出。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">二、系统总体设计</p>
+  <h2 class="title">谁负责登记，谁负责审核</h2>
+  <div class="body">
+    <table class=""><thead><tr><th>业务</th><th>学籍员</th><th>管理员</th></tr></thead><tbody>
+      <tr><td>学生建档与信息查询</td><td>可以办理</td><td>可以办理</td></tr>
+      <tr><td>学期注册与异动申请</td><td>可以办理</td><td>可以办理</td></tr>
+      <tr><td>审核他人的申请</td><td>无权限</td><td>可以办理</td></tr>
+      <tr><td>审核本人提交的申请</td><td>无权限</td><td>禁止自审</td></tr>
+      <tr><td>基础数据、用户与操作日志</td><td>无管理权限</td><td>负责管理</td></tr>
+    </tbody></table>
+    <p class="note">即使由管理员提交申请，也必须交给另一名管理员审核。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">二、系统总体设计</p>
+  <h2 class="title">转专业实例中的两份名册</h2>
+  <div class="body">
+    <div class="steps">
+      <article class="step"><h3>注册时</h3><p>学生原属甲专业。在本学期登记时，注册记录保存甲专业的原班级。</p></article>
+      <article class="step"><h3>审核中</h3><p>学籍员提交申请，目标为同年级乙专业的班级。学生仍在原班名册中。</p></article>
+      <article class="step"><h3>批准后</h3><p>当前档案显示乙专业的新班级。本学期注册记录仍指向原班。</p></article>
+    </div>
+    <p class="note">这里使用假设情形说明业务规则。系统可以据此分别回答“现在在哪个班”和“当时在哪个班注册”。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">三、系统数据库设计</p>
+  <h2 class="title">一个学生可以有多次学期注册</h2>
+  <div class="body">
+    <div class="entities">
+      <article class="entity"><h3>学生</h3><p>学号、姓名</p></article>
+      <b>1 — N</b>
+      <article class="entity"><h3>学期注册</h3><p>学生、学期、注册班级、经办人和时间</p></article>
+      <b>N — 1</b>
+      <article class="entity"><h3>学期</h3><p>名称、起止日期</p></article>
+    </div>
+    <p class="note">一个学生可在不同学期分别注册。一个学期可有多名学生，同一名学生在同一学期最多注册一次。</p>
+  </div>
+</section>
+
+<section class="slide diagram">
+  <p class="kicker">三、系统数据库设计</p>
+  <h2 class="title">学籍管理的核心 E-R 图</h2>
+  <div class="body">
+    <svg class="model" viewBox="0 0 1400 460" role="img" aria-label="学籍核心实体关系图">
+  <g fill="none" stroke="var(--blue)" stroke-width="3">
+    <path d="M230 95H375 M595 95H795 M1015 95H1170 M905 140V240 M905 258V315 M1280 140V315 M1280 315V360H1015 M795 360H595 M795 115H690V200H205V315 M1220 140V249H116V315"/>
+  </g><rect x="10" y="51" width="220" height="88" fill="var(--tint)" stroke="var(--blue)" stroke-width="2"/><text x="120" y="105">院系</text><rect x="375" y="51" width="220" height="88" fill="var(--tint)" stroke="var(--blue)" stroke-width="2"/><text x="485" y="105">专业</text><rect x="795" y="51" width="220" height="88" fill="var(--tint)" stroke="var(--blue)" stroke-width="2"/><text x="905" y="105">行政班</text><rect x="1170" y="51" width="220" height="88" fill="var(--tint)" stroke="var(--blue)" stroke-width="2"/><text x="1280" y="105">学生</text><rect x="50" y="316" width="220" height="88" fill="var(--tint)" stroke="var(--blue)" stroke-width="2"/><text x="160" y="370">异动申请</text><rect x="375" y="316" width="220" height="88" fill="var(--tint)" stroke="var(--blue)" stroke-width="2"/><text x="485" y="370">学期</text><rect x="795" y="316" width="220" height="88" fill="var(--tint)" stroke="var(--blue)" stroke-width="2"/><text x="905" y="370">学期注册</text><text class="cardinality" x="300" y="76">1 ∶ N</text><text class="cardinality" x="695" y="76">1 ∶ N</text><text class="cardinality" x="1095" y="76">1 ∶ N</text><text class="cardinality" x="500" y="188">原班与目标班</text><text class="cardinality" x="500" y="286">涉及学生</text><text class="cardinality" x="990" y="184">1 ∶ N</text><text class="cardinality" x="1135" y="350">N ∶ 1</text><text class="cardinality" x="698" y="346">1 ∶ N</text></svg><button type="button" class="zoom">查看完整 E-R 图</button>
+    <p class="note">班级连接专业与学生。注册记录引用办理时的班级，异动申请保留原班和适用的目标班。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">三、系统数据库设计</p>
+  <h2 class="title">关系模式与数据分组</h2>
+  <div class="body">
+    <table class="compact schema"><thead><tr><th>分组</th><th>数据表</th><th>职责</th></tr></thead><tbody>
+      <tr><td>教学组织</td><td>Department、Major、ClassGroup</td><td>按院系、专业和年级确定班级。</td></tr>
+      <tr><td>时间范围</td><td>Semester</td><td>规定每个学期的起止日期。</td></tr>
+      <tr><td>学籍档案</td><td>Student</td><td>记录学号、姓名、当前班级和状态。</td></tr>
+      <tr><td>学期注册</td><td>Registration</td><td>保留办理时的班级与经办人。</td></tr>
+      <tr><td>学籍异动</td><td>ChangeRequest</td><td>保存申请、审核意见及处理结果。</td></tr>
+      <tr><td>身份审计</td><td>Role、SysUser、OperationLog</td><td>记录账号权限与关键操作。</td></tr>
+    </tbody></table>
+    <p class="note">共 10 张表、60 个字段、15 条外键。历史记录通过学生主键关联，避免用姓名区分同名学生。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">三、系统数据库设计</p>
+  <h2 class="title">学生档案的主要字段</h2>
+  <div class="body">
+    <table class="compact ident"><thead><tr><th>字段</th><th>数据类型</th><th>业务含义</th></tr></thead><tbody>
+      <tr><td>student_id</td><td>int</td><td>自增主键，供注册和异动记录引用。</td></tr>
+      <tr><td>student_no</td><td>nvarchar(32)</td><td>校内唯一的学号，保留前导零。</td></tr>
+      <tr><td>student_name</td><td>nvarchar(64)</td><td>允许重名，不能为空。</td></tr>
+      <tr><td>admission_date</td><td>date</td><td>入学日期不得晚于建档日期。</td></tr>
+      <tr><td>class_id</td><td>int</td><td>指向当前或离校前最后一个班级。</td></tr>
+      <tr><td>status</td><td>varchar(16)</td><td>在籍、休学、退学或毕业。</td></tr>
+    </tbody></table>
+    <p class="note">学生表还记录性别、建档时间和建档人。班级所属专业和院系通过关联查询获得。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">三、系统数据库设计</p>
+  <h2 class="title">两类重复操作需要不同的约束</h2>
+  <div class="body">
+    <div class="rows">
+      <article class="row"><h3>重复注册</h3><p>学生编号与学期编号组成唯一键。同一学生可跨学期注册，同一学期只能登记一次。</p></article>
+      <article class="row"><h3>重复申请</h3><p>唯一索引只覆盖待审申请。已通过或已驳回的申请保留在历史记录中。</p></article>
+    </div><pre class="code">CREATE UNIQUE INDEX UX_Change_Pending
+ON dbo.[ChangeRequest](student_id)
+WHERE status = &#x27;PENDING&#x27;;</pre>
+    <p class="note">若直接限制申请表中的学生编号唯一，学生完成一次异动后就无法再申请。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">三、系统数据库设计</p>
+  <h2 class="title">三个视图分别回答三个问题</h2>
+  <div class="body">
+    <table class="ident"><thead><tr><th>视图</th><th>查询问题</th><th>关键依据</th></tr></thead><tbody>
+      <tr><td>v_StudentRoster</td><td>学生现在属于哪个专业？</td><td>学生档案中的当前班级。</td></tr>
+      <tr><td>v_RegistrationHistory</td><td>学生当时在哪个班注册？</td><td>注册记录中的历史班级。</td></tr>
+      <tr><td>v_ChangeHistory</td><td>谁审核了这次班级变更？</td><td>提交人、审核人和异动结果。</td></tr>
+    </tbody></table>
+    <p class="note">待审申请还没有审核人。异动视图使用左连接，确保这类申请仍能显示。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">三、系统数据库设计</p>
+  <h2 class="title">用函数统一学籍状态判断</h2>
+  <div class="body">
+    <div class="rows">
+      <article class="row"><h3>fn_LocalNow</h3><p>统一获取精确到秒的本地时间。建档、注册、申请和审核据此记录操作时刻。</p></article>
+      <article class="row"><h3>fn_NextStatus</h3><p>根据当前学籍和异动类型推导批准后的学籍状态。无法办理时返回空值。</p></article>
+    </div>
+    <p class="note">申请状态表示流程走到哪一步，学籍状态表示学生当前的在校情况。待审期间，两者不应混用。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">三、系统数据库设计</p>
+  <h2 class="title">存储过程负责四项关键写入</h2>
+  <div class="body">
+    <table class="ident"><thead><tr><th>过程名称</th><th>业务操作</th><th>结果</th></tr></thead><tbody>
+      <tr><td>usp_CreateStudent</td><td>新生建档</td><td>建立学生档案，确定初始班级。</td></tr>
+      <tr><td>usp_RegisterStudent</td><td>学期注册</td><td>写入学生、学期与当时班级。</td></tr>
+      <tr><td>usp_SubmitChange</td><td>提交异动</td><td>记录原状态和处理前的班级。</td></tr>
+      <tr><td>usp_ReviewChange</td><td>审核异动</td><td>保存批复，通过时更新学生档案。</td></tr>
+    </tbody></table>
+    <p class="note">按业务划分写入过程，便于在数据库内集中处理并发冲突与事务回滚。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">四、系统详细设计</p>
+  <h2 class="title">学生建档与基本信息更正</h2>
+  <div class="body">
+    <div class="steps">
+      <article class="step"><h3>选择行政班</h3><p>先核对院系、专业和年级，确定学生所在班级。</p></article>
+      <article class="step"><h3>录入学生资料</h3><p>填写学号、姓名、性别和入学日期，核对后提交。</p></article>
+      <article class="step"><h3>更正信息</h3><p>允许更正姓名和性别。变更班级或学籍状态须办理异动。</p></article>
+    </div>
+    <p class="note">以学号区分同名学生。查阅个人详情时，可同时看到基本资料、历次注册和异动记录。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">四、系统详细设计</p>
+  <h2 class="title">学期注册须保存办理当时的班级</h2>
+  <div class="body">
+    <div class="rows">
+      <article class="row"><h3>核对对象</h3><p>查找学生，确认当前学籍状态能够办理注册。</p></article>
+      <article class="row"><h3>选择学期</h3><p>选择本次注册所属学期，检查该学生是否已在本学期办理。</p></article>
+      <article class="row"><h3>保存记录</h3><p>记录学生编号、学期编号、办理时的班级、注册时刻及经办人。</p></article>
+    </div>
+    <p class="note">学生后续转班时，当前班级随审批结果更新，原注册记录保留办理时的班级。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">四、系统详细设计</p>
+  <h2 class="title">六类学籍异动的处理条件</h2>
+  <div class="body">
+    <table class="compact"><thead><tr><th>异动类型</th><th>允许的原状态</th><th>批准后的结果</th></tr></thead><tbody>
+      <tr><td>转专业</td><td>在籍</td><td>转入同年级、不同专业的目标班级。</td></tr>
+      <tr><td>转班</td><td>在籍</td><td>转入同年级、同一专业的另一个班级。</td></tr>
+      <tr><td>休学</td><td>在籍</td><td>状态变为休学，保留学生档案。</td></tr>
+      <tr><td>复学</td><td>休学</td><td>状态恢复为在籍。</td></tr>
+      <tr><td>退学</td><td>在籍或休学</td><td>状态变为退学，保留历史记录。</td></tr>
+      <tr><td>毕业</td><td>在籍</td><td>状态变为毕业，保留历史记录。</td></tr>
+    </tbody></table>
+    <p class="note">本表列出课程项目的简化规则。毕业资格、转专业条件等需由学校按实际规定认定。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">四、系统详细设计</p>
+  <h2 class="title">审核通过后才改变学生档案</h2>
+  <div class="body">
+    <div class="steps">
+      <article class="step"><h3>提交</h3><p>保存申请原因、原班级和原学籍状态，标记为待审。</p></article>
+      <article class="step"><h3>审核</h3><p>由另一名具有管理员权限的用户核对申请并填写意见。</p></article>
+      <article class="step"><h3>处理</h3><p>通过时更新档案和批复。驳回时只保留决定与原因，原档案不变。</p></article>
+    </div>
+    <p class="note">提交申请、审核处理和查询结果要使用同一个申请编号。已经处理的申请不能再次审批。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">四、系统详细设计</p>
+  <h2 class="title">按当前班级和注册班级分别统计</h2>
+  <div class="body">
+    <table class=""><thead><tr><th>查询目的</th><th>统计依据</th><th>转专业批准后的归属</th></tr></thead><tbody>
+      <tr><td>当前院系人数</td><td>Student.class_id</td><td>新班级所属院系</td></tr>
+      <tr><td>本学期注册人数</td><td>Registration.class_id</td><td>原班级所属院系</td></tr>
+      <tr><td>审核结果追溯</td><td>ChangeRequest</td><td>保留原班、目标班和批复</td></tr>
+    </tbody></table>
+    <p class="note">统计时分别汇总两份名册。跨院系转专业后，不能用当前人数减注册人数推断未注册人数。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">四、系统详细设计</p>
+  <h2 class="title">遇到重复提交或审核冲突时怎样处理</h2>
+  <div class="body">
+    <div class="rows">
+      <article class="row"><h3>同一学期重复注册</h3><p>数据库拒绝再次写入，学籍员按学号与学期核对已有记录。</p></article>
+      <article class="row"><h3>同一学生重复申请</h3><p>有待审申请时，应先查询该申请的处理进度。</p></article>
+      <article class="row"><h3>审核后响应中断</h3><p>按申请编号核对批复和学生当前信息，避免对同一项业务重复操作。</p></article>
+    </div>
+    <p class="note">出现错误时同时核对申请、档案和日志。三者应与最终处理结果一致。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">五、主要程序清单</p>
+  <h2 class="title">数据库主要程序清单</h2>
+  <div class="body">
+    <table class="files"><thead><tr><th>顺序</th><th>源文件</th><th>主要内容</th></tr></thead><tbody>
+      <tr><td>01</td><td>001_students.sql</td><td>定义表、主外键、检查约束与索引。</td></tr>
+      <tr><td>02</td><td>002_functions.sql</td><td>统一业务时间和学籍状态转换。</td></tr>
+      <tr><td>03</td><td>003_views.sql</td><td>查询当前名册、注册历史和异动历史。</td></tr>
+      <tr><td>04</td><td>004_students.sql</td><td>办理学生建档和学期注册。</td></tr>
+      <tr><td>05</td><td>005_changes.sql</td><td>提交申请并执行审核。</td></tr>
+    </tbody></table>
+    <p class="note">页面由 Vue 3 组织，FastAPI 接收请求并校验权限，SQL Server 执行数据读写。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">五、主要程序清单</p>
+  <h2 class="title">学籍状态转换代码</h2>
+  <div class="body">
+    <p class="caption">fn_NextStatus 根据原学籍状态和异动类型返回目标状态。</p><pre class="code">RETURN CASE
+    WHEN @current_status = &#x27;ACTIVE&#x27;
+         AND @change_type IN (&#x27;TRANSFER_MAJOR&#x27;,&#x27;TRANSFER_CLASS&#x27;)
+         THEN &#x27;ACTIVE&#x27;
+    WHEN @current_status = &#x27;ACTIVE&#x27;
+         AND @change_type = &#x27;SUSPEND&#x27; THEN &#x27;SUSPENDED&#x27;
+    WHEN @current_status = &#x27;SUSPENDED&#x27;
+         AND @change_type = &#x27;RESUME&#x27; THEN &#x27;ACTIVE&#x27;
+    WHEN @current_status IN (&#x27;ACTIVE&#x27;,&#x27;SUSPENDED&#x27;)
+         AND @change_type = &#x27;WITHDRAW&#x27; THEN &#x27;WITHDRAWN&#x27;
+    WHEN @current_status = &#x27;ACTIVE&#x27;
+         AND @change_type = &#x27;GRADUATE&#x27; THEN &#x27;GRADUATED&#x27;
+END;</pre>
+    <p class="note">没有匹配条件时返回空值。例如，在籍学生不能直接办理复学。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">五、主要程序清单</p>
+  <h2 class="title">审核接口如何确定经办人</h2>
+  <div class="body">
+    <p class="caption">服务端从登录会话中取得审核人编号，校验角色后调用存储过程。</p><pre class="code">@router.post(&quot;/changes/{request_id}/review&quot;)
+def review(request_id: Id, data: Review, request: Request):
+    with access(request, admin=True) as (db, actor):
+        return db.one(&quot;EXEC dbo.usp_ReviewChange ?,?,?,?&quot;,
+                      request_id, data.decision,
+                      data.review_note, actor[&quot;user_id&quot;])</pre>
+    <p class="note">页面提交申请编号、决定和意见。数据库还要检查审核人与提交人是否为同一人。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">六、实训总结与体会</p>
+  <h2 class="title">测试场景与验收依据</h2>
+  <div class="body">
+    <table class="compact"><thead><tr><th>测试场景</th><th>执行操作</th><th>应核对的结果</th></tr></thead><tbody>
+      <tr><td>重复注册</td><td>同一学生连续办理两次本学期注册</td><td>只保留一条注册记录。</td></tr>
+      <tr><td>跨专业转班</td><td>用转班申请选择另一专业</td><td>拒绝无效目标。</td></tr>
+      <tr><td>自己审批</td><td>管理员审核本人提交的申请</td><td>拒绝处理，申请仍为待审。</td></tr>
+      <tr><td>驳回申请</td><td>填写意见后驳回休学申请</td><td>保留原状态和审核意见。</td></tr>
+      <tr><td>转专业获批</td><td>对照当前档案和注册历史</td><td>当前班级更新，原注册班级不变。</td></tr>
+    </tbody></table>
+    <p class="note">以上场景已用合成数据验证。并发办理同一学生的学期注册时，系统只保存一条记录。</p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">六、实训总结与体会</p>
+  <h2 class="title">实训总结与设计体会</h2>
+  <div class="body">
+    <div class="rows">
+      <article class="row"><h3>分清当前与历史</h3><p>学生当前所在班级可以变化，注册时的班级应保留。两者对应不同的查询目的。</p></article>
+      <article class="row"><h3>分清申请与生效</h3><p>待审申请保存拟议变动。管理员批准后，档案才反映新的班级或学籍状态。</p></article>
+      <article class="row"><h3>分清权限与责任</h3><p>登记和审核分别记录经办账号，让每次异动都可查询、可核对。</p></article>
+    </div>
+    <p class="note">回到转专业实例，当前名册应显示新班级，本学期已完成的注册记录仍显示原班级。</p>
+  </div>
+</section>
+</main></div>
+<div class="progress"></div>
+<div class="hot"><button id="edit">编辑</button></div>
+<nav class="nav" aria-label="翻页"><button id="prev" aria-label="上一页">‹</button> <button id="next" aria-label="下一页">›</button></nav>
+<div class="notice" role="status" hidden>浏览器未允许全屏，请使用浏览器菜单切换全屏。</div>
+<button class="save" hidden>保存并导出</button>
+<div class="overview" hidden>
+<header><b>目录</b><label>画幅 <select id="ratio"><option value="auto">自动</option><option>16:9</option><option>16:10</option><option>4:3</option></select></label><button id="close">关闭（O）</button></header>
+<div class="grid"></div>
+</div>
+<dialog id="fullMap"><button type="button">关闭</button><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1300" role="img" aria-labelledby="title desc">
+<title id="title">大学学籍管理系统 E-R 图</title>
+<desc id="desc">院系下设专业和班级，学生参与学期注册和学籍异动。下方列出经办用户与业务的关联。</desc>
+<rect width="100%" height="100%" fill="#F6F7F4"/>
+<text x="64" y="74" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="39" text-anchor="start">大学学籍管理系统  /  E-R 图</text>
+<text x="64" y="116" fill="#006958" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="22" text-anchor="start">教学组织、学生档案与业务记录</text>
+<text x="1720" y="70" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="22" text-anchor="end">1  恰好一个　　 0..1  零或一个　　 0..N  零至多个</text>
+<text x="1720" y="115" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="end">连线两端标示实体数量 · PK 表示主键 · 仅列主要属性</text>
+<polyline points="400,217 504,217" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="408" y="208" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="496" y="208" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">0..N</text>
+<text x="452" y="236" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">开设</text>
+<polyline points="840,217 944,217" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="848" y="208" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="936" y="208" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">0..N</text>
+<text x="892" y="236" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">设置</text>
+<polyline points="1112,284 1112,502" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="1122" y="306" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="1122" y="493" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..N</text>
+<rect x="1088" y="379" width="48" height="28" rx="0" fill="#F6F7F4" stroke="none"/>
+<text x="1112" y="400" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">归属</text>
+<polyline points="1012,284 1012,368 585,368 585,502" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="1022" y="306" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="595" y="493" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..N</text>
+<rect x="774" y="354" width="48" height="28" rx="0" fill="#F6F7F4" stroke="none"/>
+<text x="798" y="375" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">原班</text>
+<polyline points="1048,284 1048,436 757,436 757,502" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="1058" y="306" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..1</text>
+<text x="767" y="493" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..N</text>
+<rect x="869" y="422" width="66" height="28" rx="0" fill="#F6F7F4" stroke="none"/>
+<text x="902" y="443" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">目标班</text>
+<polyline points="1280,217 1552,217 1552,502" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="1288" y="208" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="1562" y="493" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..N</text>
+<rect x="1492" y="345" width="120" height="28" rx="0" fill="#F6F7F4" stroke="none"/>
+<text x="1552" y="366" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">注册时所在班</text>
+<polyline points="944,569 840,569" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="936" y="560" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">1</text>
+<text x="848" y="560" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..N</text>
+<text x="892" y="588" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">异动</text>
+<polyline points="1280,569 1384,569" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="1288" y="560" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="1376" y="560" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">0..N</text>
+<text x="1332" y="588" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">注册</text>
+<polyline points="1552,720 1552,636" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="1562" y="711" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="1562" y="658" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">0..N</text>
+<rect x="1510" y="664" width="84" height="28" rx="0" fill="#F6F7F4" stroke="none"/>
+<text x="1552" y="685" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">所属学期</text>
+<polyline points="400,1032 504,1032" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="408" y="1023" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="496" y="1023" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">0..N</text>
+<text x="452" y="1051" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">授权</text>
+<polyline points="840,1032 944,1032" fill="none" stroke="#415767" stroke-width="2"/>
+<text x="848" y="1023" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="start">1</text>
+<text x="936" y="1023" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="17" text-anchor="end">0..N</text>
+<text x="892" y="1051" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="18" text-anchor="middle">记录</text>
+<rect x="64" y="150" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="82" y="186" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">院系</text>
+<text x="382" y="185" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">Department</text>
+<rect x="82" y="201" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="82" y="232" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  department_id</text>
+<text x="82" y="263" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">院系代码、名称</text>
+<rect x="504" y="150" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="522" y="186" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">专业</text>
+<text x="822" y="185" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">Major</text>
+<rect x="522" y="201" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="522" y="232" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  major_id</text>
+<text x="522" y="263" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">专业代码、名称</text>
+<rect x="944" y="150" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="962" y="186" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">行政班</text>
+<text x="1262" y="185" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">ClassGroup</text>
+<rect x="962" y="201" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="962" y="232" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  class_id</text>
+<text x="962" y="263" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">班级代码、名称、入学年份</text>
+<rect x="944" y="502" width="336" height="134" rx="12" fill="#123D46" stroke="#BECBCB"/>
+<text x="962" y="538" fill="white" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">学生</text>
+<text x="1262" y="537" fill="#D3EEE8" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">Student</text>
+<rect x="962" y="553" width="300" height="1" rx="0" fill="#65908D" stroke="none"/>
+<text x="962" y="584" fill="white" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  student_id</text>
+<text x="962" y="615" fill="#D3EEE8" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">学号、姓名、入学日期、状态</text>
+<rect x="1384" y="502" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="1402" y="538" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">学期注册</text>
+<text x="1702" y="537" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">Registration</text>
+<rect x="1402" y="553" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="1402" y="584" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  registration_id</text>
+<text x="1402" y="615" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">办理时班级、注册时间</text>
+<rect x="1384" y="720" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="1402" y="756" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">学期</text>
+<text x="1702" y="755" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">Semester</text>
+<rect x="1402" y="771" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="1402" y="802" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  semester_id</text>
+<text x="1402" y="833" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">学期名称、起止日期</text>
+<rect x="504" y="502" width="336" height="134" rx="12" fill="#006958" stroke="#BECBCB"/>
+<text x="522" y="538" fill="white" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">异动申请</text>
+<text x="822" y="537" fill="#D3EEE8" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">ChangeRequest</text>
+<rect x="522" y="553" width="300" height="1" rx="0" fill="#65908D" stroke="none"/>
+<text x="522" y="584" fill="white" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  request_id</text>
+<text x="522" y="615" fill="#D3EEE8" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">类型、原班、目标班、审核状态</text>
+<rect x="64" y="965" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="82" y="1001" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">角色</text>
+<text x="382" y="1000" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">Role</text>
+<rect x="82" y="1016" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="82" y="1047" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  role_id</text>
+<text x="82" y="1078" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">角色代码、名称</text>
+<rect x="504" y="965" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="522" y="1001" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">系统用户</text>
+<text x="822" y="1000" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">SysUser</text>
+<rect x="522" y="1016" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="522" y="1047" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  user_id</text>
+<text x="522" y="1078" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">登录名、显示名称、启用标志</text>
+<rect x="944" y="965" width="336" height="134" rx="12" fill="white" stroke="#BECBCB"/>
+<text x="962" y="1001" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="25" text-anchor="start">操作日志</text>
+<text x="1262" y="1000" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="18" text-anchor="end">OperationLog</text>
+<rect x="962" y="1016" width="300" height="1" rx="0" fill="#D8E0DE" stroke="none"/>
+<text x="962" y="1047" fill="#182D37" font-family="Consolas,Menlo,monospace" font-weight="600" font-size="19" text-anchor="start">PK  log_id</text>
+<text x="962" y="1078" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">操作时间、对象、事件、摘要</text>
+<text x="64" y="418" fill="#006958" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="23" text-anchor="start">异动记录</text>
+<text x="64" y="465" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="21" text-anchor="start">申请时保存原班和学籍状态。</text>
+<text x="64" y="507" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="21" text-anchor="start">仅转专业或转班需要目标班。</text>
+<text x="64" y="549" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="21" text-anchor="start">同一学生最多有一笔待审申请。</text>
+<text x="64" y="741" fill="#006958" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="23" text-anchor="start">注册名册</text>
+<text x="64" y="786" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="21" text-anchor="start">学生与学期通过注册记录建立多对多联系。同一名学生在同一学期最多登记一次。</text>
+<text x="64" y="830" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="21" text-anchor="start">注册时保留办理当时的班级，后续异动不改写已有注册记录。</text>
+<rect x="64" y="899" width="1656" height="1" rx="0" fill="#CAD4D4" stroke="none"/>
+<text x="64" y="940" fill="#006958" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="22" text-anchor="start">账号权限与业务经办</text>
+<text x="1400" y="1006" fill="#006958" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="21" text-anchor="start">审核分工</text>
+<text x="1400" y="1045" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="20" text-anchor="start">管理员审核他人申请，</text>
+<text x="1400" y="1081" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="20" text-anchor="start">驳回时不修改学生档案。</text>
+<text x="64" y="1142" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="700" font-size="23" text-anchor="start">经办人外键</text>
+<text x="235" y="1142" fill="#415767" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="500" font-size="19" text-anchor="start">以下字段均引用系统用户的 user_id。每位用户可经办多条记录。</text>
+<rect x="64" y="1165" width="790" height="1" rx="0" fill="#CAD4D4" stroke="none"/>
+<text x="64" y="1200" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="19" text-anchor="start">建档</text>
+<text x="190" y="1200" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="500" font-size="19" text-anchor="start">Student.created_by</text>
+<text x="844" y="1200" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="700" font-size="19" text-anchor="end">1</text>
+<rect x="904" y="1165" width="790" height="1" rx="0" fill="#CAD4D4" stroke="none"/>
+<text x="904" y="1200" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="19" text-anchor="start">注册</text>
+<text x="1030" y="1200" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="500" font-size="19" text-anchor="start">Registration.registered_by</text>
+<text x="1684" y="1200" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="700" font-size="19" text-anchor="end">1</text>
+<rect x="64" y="1230" width="790" height="1" rx="0" fill="#CAD4D4" stroke="none"/>
+<text x="64" y="1265" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="19" text-anchor="start">提交申请</text>
+<text x="190" y="1265" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="500" font-size="19" text-anchor="start">ChangeRequest.submitted_by</text>
+<text x="844" y="1265" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="700" font-size="19" text-anchor="end">1</text>
+<rect x="904" y="1230" width="790" height="1" rx="0" fill="#CAD4D4" stroke="none"/>
+<text x="904" y="1265" fill="#182D37" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-weight="600" font-size="19" text-anchor="start">审核</text>
+<text x="1030" y="1265" fill="#415767" font-family="Consolas,Menlo,monospace" font-weight="500" font-size="19" text-anchor="start">ChangeRequest.reviewed_by</text>
+<text x="1684" y="1265" fill="#006958" font-family="Consolas,Menlo,monospace" font-weight="700" font-size="19" text-anchor="end">0..1</text>
+</svg>
+
+</dialog>
+<script>
+const DEFAULTS = {
+  ratios:{'16:9':[1280,720], '16:10':[1280,800], '4:3':[1024,768]}, ratio:'auto',
+  timing:{fade:150, progress:200, first:120, min:100, max:160, total:450,
+    intro:[0,40,120,140], rise:240, hide:1700, cascade:9, cap:420},
+  animation:true, easing:'cubic-bezier(.28,.75,.28,1)', lift:'.3rem', swipe:48, editor:true,
+  intro:'.kicker,.title,.sub,.foot', collect:'.code,.model,.branch,.step,.row,.agenda a,.point,.lead,.caption,.entity,tbody tr,.note',
+  editable:'.code,.kicker,.title,.sub,.idx,h3,p,td,th'
+};
+const cfg = {...DEFAULTS,...window.DECK_CONFIG};
+window.DECK_CONFIG = cfg;
+const $ = (s,root=document) => root.querySelector(s);
+const all = (s,root=document) => Array.from(root.querySelectorAll(s));
+const slides=all('.slide'), t=cfg.timing, root=document.documentElement;
+const params=new URLSearchParams(location.search), audit=params.has('audit');
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+const overview=$('.overview'), ratio=$('#ratio'), deck=$('.deck');
+const pad=n=>String(n).padStart(2,'0');
+const savedKey='campus-report-business:'+location.pathname;
+const source=root.cloneNode(true);
+const fields=all(cfg.editable,deck);
+try {
+  const saved=JSON.parse(localStorage.getItem(savedKey));
+  if(saved?.length===fields.length) fields.forEach((el,i)=>{
+    el.textContent=saved[i];
+  });
+} catch {}
+let current=0, editing=false, hideTimer, finger;
+for(const key of ['fade','progress']) root.style.setProperty('--'+key,t[key]+'ms');
+root.style.setProperty('--lift',cfg.lift);
+$('.hot').hidden=!cfg.editor;
+const pageStyle=document.createElement('style');
+document.head.append(pageStyle);
+function layout(){
+  const [w,h]=cfg.ratios[ratio.value]||cfg.ratios['16:9'];
+  root.style.setProperty('--pw',w+'px');
+  root.style.setProperty('--ph',h+'px');
+  root.style.setProperty('--ratio',w/h);
+  pageStyle.textContent='@page{size:'+w+'px '+h+'px;margin:0}';
+  deck.removeAttribute('style');
+  if(!audit && ratio.value!=='auto'){
+    deck.style.width='min(100vw,'+100*w/h+'dvh)';
+    deck.style.height='min(100dvh,'+100*h/w+'vw)';
+  }
+}
+ratio.value=params.get('audit')||params.get('ratio')||cfg.ratio;
+if(!ratio.value) ratio.value='16:9';
+ratio.onchange=layout;
+layout();
+const plans=slides.map((s,i)=>{
+  const foot=document.createElement('footer');
+  foot.className='foot';
+  foot.innerHTML='<span>大学学籍管理系统　·　数据库系统原理课程专业实践周</span><span class="pg">'+pad(i+1)+' / '+pad(slides.length)+'</span>';
+  s.append(foot);
+  const items=all(cfg.collect,s);
+  const step=Number(s.dataset.auto)||Math.min(t.max,Math.max(t.min,Math.round(t.total/items.length)));
+  let delay=t.first;
+  return items.map(el=>{
+    el.classList.add('frag');
+    const entry={el,delay};
+    delay+=step;
+    return entry;
+  });
+});
+function finish(){
+  document.body.classList.add('static');
+  for(const a of deck.getAnimations({subtree:true})) if(a.effect.getTiming().iterations!==Infinity) a.finish();
+
+}
+function reveal(el,delay){
+  el.animate([{opacity:0,transform:'translateY('+cfg.lift+')'},{opacity:1,transform:'none'}],
+    {duration:t.rise,delay,easing:cfg.easing,fill:'backwards'});
+
+}
+function go(i,play=false){
+  if(i<0||i>=slides.length||editing)return;
+  finish();
+  current=i;
+  const s=slides[i];
+  document.body.classList.toggle('static',!play||motion.matches||!cfg.animation);
+  slides.forEach(el=>{
+    el.classList.toggle('active',el===s);
+    el.inert=el!==s;
+  });
+  $('.progress').style.transform='scaleX('+((i+1)/slides.length)+')';
+  if(location.hash!=='#'+(i+1))history.replaceState(null,'','#'+(i+1));
+  if(play&&cfg.animation&&!motion.matches&&s.dataset.frag!=='none'){
+    cfg.intro.split(',').forEach((sel,j)=>{if($(sel,s))reveal($(sel,s),t.intro[j])});
+    plans[i].forEach(({el,delay})=>reveal(el,delay));
+  }
+}
+function toggle(){
+  if(editing)return;
+  overview.hidden=!overview.hidden;
+  deck.inert=!overview.hidden;
+  if(overview.hidden)return;
+  finish();
+  $('.grid').replaceChildren(...slides.map((s,i)=>{
+    const b=document.createElement('button');
+    b.innerHTML='<span>'+pad(i+1)+'</span>';
+    b.append($('.title',s).textContent);
+    b.style.animationDelay=Math.min(t.cap,t.cascade*i)+'ms';
+    b.onclick=()=>{toggle();go(i)};
+    return b;
+  }));
+}
+function edit(){
+  if(!cfg.editor||!overview.hidden)return;
+  finish();
+  editing=!editing;
+  document.body.classList.toggle('editing',editing);
+  $('.save').hidden=!editing;
+  fields.forEach(el=>editing?el.setAttribute('contenteditable','plaintext-only'):el.removeAttribute('contenteditable'));
+}
+function save(){
+  const copy=source.cloneNode(true);
+  all(cfg.editable,$('.deck',copy)).forEach((el,i)=>{
+    el.textContent=fields[i].textContent;
+
+  });
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['<!doctype html>\n',copy.outerHTML],{type:'text/html;charset=utf-8'}));
+  a.download='campus.edited.html';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),t.hide);
+}
+async function fullscreen(){
+  try{
+    if(document.fullscreenElement)await document.exitFullscreen();
+    else await root.requestFullscreen();
+  }catch{
+    const notice=$('.notice');
+    notice.hidden=false;
+    setTimeout(()=>notice.hidden=true,t.hide*2);
+  }
+}
+function setup(){
+  const fullMap=$('#fullMap');
+  $('.zoom').onclick=()=>{finish();fullMap.showModal()};
+  $('button',fullMap).onclick=()=>fullMap.close();
+  for(const link of all('.agenda a'))link.onclick=e=>{e.preventDefault();if(!editing)go(Number(link.hash.slice(1))-1)};
+
+  const hashIndex=()=>Math.min(slides.length-1,Math.max(0,(parseInt(location.hash.slice(1))||1)-1));
+  go(hashIndex(),!location.hash);
+  window.onhashchange=()=>go(hashIndex());
+  motion.onchange=finish;
+  window.onbeforeprint=finish;
+  deck.oninput=e=>{
+
+    try{localStorage.setItem(savedKey,JSON.stringify(fields.map(el=>el.textContent)))}catch{}
+  };
+  const forward=()=>go(current+1,true), back=()=>go(current-1);
+  $('#next').onclick=forward;
+  $('#prev').onclick=back;
+  $('#close').onclick=toggle;
+  $('#edit').onclick=edit;
+  $('.save').onclick=save;
+  deck.onclick=e=>{if(!editing&&!e.target.closest('button,a,select'))forward()};
+  deck.ontouchstart=e=>finger=e.touches[0];
+  deck.addEventListener('touchend',e=>{
+    if(!finger||editing)return;
+    const dx=e.changedTouches[0].clientX-finger.clientX;
+    if(Math.abs(dx)>Math.max(cfg.swipe,Math.abs(e.changedTouches[0].clientY-finger.clientY))){
+      e.preventDefault();
+      dx<0?forward():back();
+    }
+  },{passive:false});
+  window.onpointermove=()=>{
+    document.body.classList.add('awake');
+    clearTimeout(hideTimer);
+    hideTimer=setTimeout(()=>document.body.classList.remove('awake'),t.hide);
+  };
+  window.onkeydown=e=>{
+    if(fullMap.open)return;
+    const k=e.key.toLowerCase();
+    if((e.ctrlKey||e.metaKey)&&k==='s'&&editing){e.preventDefault();save();return}
+    if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+    if(editing){
+      if(k==='escape'||(k==='e'&&!e.target.isContentEditable))edit();
+      return;
+    }
+    if(!overview.hidden){
+      if(['escape','o'].includes(k))toggle();
+      return;
+    }
+    if(['enter',' '].includes(k)&&e.target.matches('button'))return;
+    const run={arrowright:forward,arrowdown:forward,' ':forward,pagedown:forward,enter:forward,
+      arrowleft:back,arrowup:back,pageup:back,backspace:back,home:()=>go(0),end:()=>go(slides.length-1),
+      a:finish,o:toggle,e:edit,f:fullscreen}[k];
+    if(typeof run==='function'){e.preventDefault();run()}
+  };
+}
+function inspect(){
+  document.body.classList.add('audit');
+  window.auditResults=slides.map((s,i)=>{
+    const page=s.getBoundingClientRect(),foot=$('.foot',s).getBoundingClientRect();
+    const errors=all(cfg.collect+',.title,.sub,.kicker,td,th,h3,p,.body',s).filter(el=>{
+      const r=el.getBoundingClientRect();
+      return r.left<page.left||r.right>page.right+1||r.top<page.top||r.bottom>Math.min(foot.top,page.bottom-40)+1||el.scrollWidth>el.clientWidth+1;
+    });
+    const line=pad(i+1)+' ['+ratio.value+'] '+(errors.length?'✗ '+errors.map(el=>el.className||el.tagName).join(','):'✓');
+    console.log(line);
+    return line;
+  });
+}
+if(audit)document.fonts.ready.then(inspect);
+else setup();
+</script>
+</body>
+</html>

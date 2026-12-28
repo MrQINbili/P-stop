@@ -25,7 +25,7 @@ export function query(params: Params) {
 }
 
 export async function api<T>(path: string, method = 'GET', data?: unknown, key?: string): Promise<T> {
-  const headers: Record<string,string> = {'X-PStop-Request':'1'}
+  const headers: Record<string,string> = {'X-Campus-Request':'1'}
   if (data !== undefined) headers['Content-Type'] = 'application/json'
   if (key) headers['X-Setup-Token'] = key
   try {

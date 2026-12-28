@@ -12,19 +12,19 @@ import uvicorn
 from local_settings import read_private, write_private
 from setup_wizard import Wizard
 
-STATE = Path(__file__).resolve().parent / ".pstop"
+STATE = Path(__file__).resolve().parent / ".campus"
 SESSION = STATE / "running.bin"
 
 
 def show(url: str) -> None:
-    if os.environ.get("PSTOP_NO_BROWSER") != "1":
+    if os.environ.get("CAMPUS_NO_BROWSER") != "1":
         os.startfile(url)
 
 
 def open_ready(server: uvicorn.Server, url: str) -> None:
     while not server.started:
         time.sleep(0.1)
-    print(f"停车场管理系统已启动  {url.split('#')[0]}\n保持此窗口开启。按 Ctrl+C 停止服务。", flush=True)
+    print(f"高校学籍管理系统已启动  {url.split('#')[0]}\n保持此窗口开启。按 Ctrl+C 停止服务。", flush=True)
     try:
         show(url)
     except OSError:
@@ -43,7 +43,7 @@ def run(configure: bool) -> int:
             msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
         except OSError:
             if configure:
-                raise RuntimeError("请先关闭正在运行的停车场系统，再重新配置。") from None
+                raise RuntimeError("请先关闭正在运行的学籍系统，再重新配置。") from None
             if not SESSION.is_file():
                 print("启动窗口正在准备，请稍候。")
                 return 0

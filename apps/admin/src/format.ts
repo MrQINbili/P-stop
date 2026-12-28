@@ -1,28 +1,14 @@
-import type { Channel, Money, Space, Quote } from './api/types'
-export const channels: Record<Channel, string> = { CASH: '现金', WECHAT: '微信', ALIPAY: '支付宝' }
-export const roles = {ADMIN: '管理员', CASHIER: '收费员'}
-export const cardStates = { ACTIVE:'有效', DISABLED:'已停用', EXPIRED:'已过期' }
-export const serviceStates = { OPEN: '开放', REPAIR: '维修', DISABLED:'停用' }
-export function spaceState(space: Space) {
-  if (space.occupied) return '占用'
-  if (!space.area_enabled) return '停用'
-  return space.is_available ? '空闲' : serviceStates[space.service_state]
-}
-export const normalize = (v: string) => v.toUpperCase().replace(/[\s·]/g, '')
+export const roles = {ADMIN:'管理员',REGISTRAR:'学籍员'}
+export const statusNames = {ACTIVE:'在读', SUSPENDED:'休学', WITHDRAWN:'退学', GRADUATED:'毕业'}
+export const decisionNames = {PENDING:'待审核',APPROVED:'已通过',REJECTED:'已驳回'}
+export const changes = {TRANSFER_MAJOR:'转专业',TRANSFER_CLASS:'转班',SUSPEND:'休学',RESUME:'复学',WITHDRAW:'退学',GRADUATE:'毕业'}
 export const displayTime = (value?: string | null) => value?.replace('T',' ').slice(0,19) ?? '—'
-export const money = (value?: Money | null) => value == null ? '—' :
-  '¥' + Number(value).toLocaleString('zh-CN',{minimumFractionDigits:2, maximumFractionDigits:2})
-export const periodText = (minutes: number) => minutes > 0 && minutes % 60 === 0
-  ? (minutes/60) + ' 小时' : minutes + ' 分钟'
-export function duration(seconds: number) {
-  const whole = Math.max(0, Math.floor(seconds))
-  const hours = Math.floor(whole / 3600), mins = Math.floor(whole % 3600 / 60)
-  return [hours && hours+' 小时', mins && mins+' 分钟', (whole%60 || !whole) ? whole%60+' 秒' : ''].filter(Boolean).join(' ')
+export const isTransfer = (type:string) => type==='TRANSFER_MAJOR' || type==='TRANSFER_CLASS'
+export function allowedTypes(status:keyof typeof statusNames): (keyof typeof changes)[] {
+  if(status==='ACTIVE')return ['TRANSFER_MAJOR','TRANSFER_CLASS','SUSPEND','WITHDRAW','GRADUATE']
+  return status==='SUSPENDED'?['RESUME','WITHDRAW']:[]
 }
-// 只展示单位数，结算金额始终读取数据库报价。
-export function units(q: Quote) {
-  const t = q.billable_seconds, period = q.cap_minutes * 60, step = q.step_minutes * 60
-  const rest = Math.max(0, t - period)
-  return Math.ceil(Math.max(0, Math.min(t,period) - q.first_minutes*60) / step)
-    + Math.floor(rest/period)*Math.ceil(period/step) + Math.ceil(rest%period/step)
+export function csvCell(value:string|number) {
+  const text=String(value).replace(/^[\s\uFEFF]*[=+@\-＝＋＠－]/u, s=>"'"+s)
+  return '"'+text.replaceAll('"','""')+'"'
 }

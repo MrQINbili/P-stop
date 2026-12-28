@@ -50,7 +50,7 @@ def login(data: Login, request: Request, response: Response):
         rows = db.query(
             f"""SELECT {USER_COLUMNS},u.password_hash FROM dbo.SysUser AS u WITH (HOLDLOCK)
                 JOIN dbo.[Role] AS r ON r.role_id=u.role_id
-                WHERE u.username=? AND u.is_enabled=1 AND r.role_code IN ('ADMIN','CASHIER')""",
+                WHERE u.username=? AND u.is_enabled=1 AND r.role_code IN ('ADMIN','REGISTRAR')""",
             data.username,
         )
         if not rows or not verify_password(rows[0].pop("password_hash"), data.password):

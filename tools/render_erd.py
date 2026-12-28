@@ -1,72 +1,66 @@
-"""从停车场数据表生成中文关系总图。使用 --check 核对已提交的 SVG。"""
+"""从学籍数据表生成中文关系总图。使用 --check 核对已提交的 SVG。"""
 import argparse
 import re
 from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "docs" / "停车场ER图.svg"
+OUTPUT = ROOT / "docs" / "学籍ER图.svg"
 
 # 每张卡片的网格位置、中文名和代表性属性。主键与关联由建表脚本校验。
 CARDS = {
-    "ChargingRule": (0, 0, "收费规则", "免费时长、起步价、周期上限"),
-    "Space": (2, 0, "车位", "车位编号、服务状态"),
-    "ParkingArea": (3, 0, "停车区域", "区域编号、区域名称"),
-    "VehicleType": (0, 1, "车辆类型", "类型名称"),
-    "Vehicle": (1, 1, "车辆", "车牌号码"),
-    "ParkingRecord": (2, 1, "停车记录", "入场时间、出场时间、应收金额"),
-    "Payment": (3, 1, "收款流水", "金额、收款渠道、收款时间"),
-    "CardPackage": (0, 2, "月卡套餐", "套餐名称、期限、价格"),
-    "MonthlyCard": (1, 2, "月卡", "绑定车辆、停用时间"),
-    "CardTerm": (2, 2, "月卡有效期", "生效时间、到期时间"),
-    "Role": (0, 3, "角色", "角色名称"),
-    "SysUser": (1, 3, "系统用户", "登录名、账号状态"),
-    "OperationLog": (2, 3, "操作日志", "操作内容、操作时间"),
+    "Department": (0, 0, "院系", "院系代码、名称"),
+    "Major": (1, 0, "专业", "专业代码、名称"),
+    "ClassGroup": (2, 0, "行政班", "班级代码、名称、入学年份"),
+    "Student": (2, 1, "学生", "学号、姓名、入学日期、状态"),
+    "Registration": (3, 1, "学期注册", "办理时班级、注册时间"),
+    "Semester": (3, 2, "学期", "学期名称、起止日期"),
+    "ChangeRequest": (1, 1, "异动申请", "类型、原班、目标班、审核状态"),
+    "Role": (0, 3, "角色", "角色代码、名称"),
+    "SysUser": (1, 3, "系统用户", "登录名、显示名称、启用标志"),
+    "OperationLog": (2, 3, "操作日志", "操作时间、对象、事件、摘要"),
 }
-# 左、上、右、下四边上的连线端点，以及需要绕行的拐点。
+
+# 各边端点和折点由图中布局决定，同一对实体可存在不同含义的联系。
 LINKS = [
-    ("VehicleType", "ChargingRule", "制定", "T", "B", []),
-    ("VehicleType", "CardPackage", "提供", "B", "T", []),
-    ("VehicleType", "Vehicle", "分类", "R", "L", []),
-    ("ChargingRule", "ParkingRecord", "计费", "R", "L1", [(892, 217), (892, 416)]),
-    ("ParkingArea", "Space", "包含", "L", "R", []),
-    ("Space", "ParkingRecord", "分配", "B", "T", []),
-    ("Vehicle", "ParkingRecord", "停放", "R", "L", []),
-    ("Vehicle", "MonthlyCard", "绑定", "B", "T", []),
-    ("MonthlyCard", "ParkingRecord", "减免", "R1", "L2", [(892, 656), (892, 508)]),
-    ("MonthlyCard", "CardTerm", "办理", "R", "L", []),
-    ("CardPackage", "CardTerm", "选用", "B", "B", [(232, 819), (1112, 819)]),
-    ("ParkingRecord", "Payment", "收款", "R", "L", []),
-    ("CardTerm", "Payment", "收款", "R", "B", [(1552, 697)]),
+    ("Department", "Major", "开设", "R", "L", []),
+    ("Major", "ClassGroup", "设置", "R", "L", []),
+    ("ClassGroup", "Student", "归属", "B", "T", []),
+    ("ClassGroup", "ChangeRequest", "原班", "B1", "T", [(1012, 368), (585, 368)]),
+    ("ClassGroup", "ChangeRequest", "目标班", "B2", "T1", [(1048, 436), (757, 436)]),
+    ("ClassGroup", "Registration", "注册时所在班", "R", "T", [(1552, 217)]),
+    ("Student", "ChangeRequest", "异动", "L", "R", []),
+    ("Student", "Registration", "注册", "R", "L", []),
+    ("Semester", "Registration", "所属学期", "T", "B", []),
     ("Role", "SysUser", "授权", "R", "L", []),
     ("SysUser", "OperationLog", "记录", "R", "L", []),
 ]
-
 WIDTH, HEIGHT = 1800, 1300
 W, H = 336, 134
 INK, MUTED, ACCENT, PAPER = "#182D37", "#415767", "#006958", "#F6F7F4"
-CARD = {"ParkingRecord": "#123D46", "Payment": ACCENT}
+CARD = {"Student": "#123D46", "ChangeRequest": ACCENT}
 FONT = "'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif"
 MONO = "Consolas,Menlo,monospace"
 
 
 def origin(table):
     col, row = CARDS[table][:2]
-    return 64 + col * 440, (150, 390, 630, 906)[row]
+    return 64 + col * 440, (150, 502, 720, 965)[row]
 
 
 def port(table, side):
     x, y = origin(table)
-    return {"T": (x+W//2, y), "B": (x+W//2, y+H),
-            "L": (x, y+67), "R": (x+W, y+67),
-            "L1": (x, y+26), "R1": (x+W, y+26), "L2": (x, y+118)}[side]
+    return {"T": (x + (81 if table == "ChangeRequest" else W//2), y),
+            "T1": (x+253, y), "B": (x+W//2, y+H),
+            "B1": (x+68, y+H), "B2": (x+104, y+H),
+            "L": (x, y+67), "R": (x+W, y+67)}[side]
 
 
 def draw(keys):
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {HEIGHT}" '
            'role="img" aria-labelledby="title desc">',
-           '<title id="title">停车场管理系统 E-R 图</title>',
-           '<desc id="desc">车辆、车位与规则关联一次停车。停车记录或月卡有效期可产生一笔收款。下方列出经办用户与业务的关联。</desc>',
+           '<title id="title">大学学籍管理系统 E-R 图</title>',
+           '<desc id="desc">院系下设专业和班级，学生参与学期注册和学籍异动。下方列出经办用户与业务的关联。</desc>',
            f'<rect width="100%" height="100%" fill="{PAPER}"/>']
 
     def label(x, y, text, size=20, color=INK, weight=500, anchor="start", font=FONT):
@@ -79,30 +73,31 @@ def draw(keys):
 
     def endpoint(pt, side, value):
         x, y = pt
-        if side in ("T", "B"):
-            label(x+10, y+(-9 if side=="T" else 22), value, 17, MUTED, 600, font=MONO)
+        if side in ("T", "B", "B1", "B2", "T1"):
+            label(x+10, y+(-9 if side.startswith("T") else 22), value, 17, MUTED, 600, font=MONO)
         else:
             left = side.startswith("L")
             label(x+(-8 if left else 8), y-9, value, 17, MUTED, 600, "end" if left else "start", MONO)
 
-    label(64, 74, "停车场管理系统  /  E-R 图", 39, INK, 700)
-    label(64, 116, "停车业务与月卡收费", 22, ACCENT, 700)
+    label(64, 74, "大学学籍管理系统  /  E-R 图", 39, INK, 700)
+    label(64, 116, "教学组织、学生档案与业务记录", 22, ACCENT, 700)
     label(1720, 70, "1  恰好一个　　 0..1  零或一个　　 0..N  零至多个", 22, INK, 600, "end")
     label(1720, 115, "连线两端标示实体数量 · PK 表示主键 · 仅列主要属性", 19, MUTED, 500, "end")
     for a, b, verb, start, end, bends in LINKS:
         points = [port(a, start), *bends, port(b, end)]
         path = " ".join(f"{x},{y}" for x, y in points)
         out.append(f'<polyline points="{path}" fill="none" stroke="{MUTED}" stroke-width="2"/>')
-        optional = b == "Payment" or (a, b) == ("MonthlyCard", "ParkingRecord")
+        optional = verb == "目标班"
         endpoint(points[0], start, "0..1" if optional else "1")
-        endpoint(points[-1], end, "0..1" if b == "Payment" else "0..N")
+        endpoint(points[-1], end, "0..N")
         p, q = max(zip(points, points[1:]), key=lambda pair:
                    abs(pair[0][0]-pair[1][0]) + abs(pair[0][1]-pair[1][1]))
         x, y = (p[0]+q[0])//2, (p[1]+q[1])//2
         if p[1] == q[1] and not bends:
             label(x, y+19, verb, 18, MUTED, 600, "middle")
         else:
-            shape(x-25, y-14, 50, 28, PAPER)
+            width = 18 * len(verb) + 12
+            shape(x-width//2, y-14, width, 28, PAPER)
             label(x, y+7, verb, 18, MUTED, 600, "middle")
     for table, (_, _, name, attributes) in CARDS.items():
         x, y = origin(table)
@@ -115,38 +110,40 @@ def draw(keys):
         label(x+18, y+82, "PK  "+keys[table], 19, color, 600, font=MONO)
         label(x+18, y+113, attributes, 19, second)
 
-    label(1400, 762, "收款来源二选一", 21, ACCENT, 700)
-    label(1400, 798, "每笔款项仅收取停车费", 20)
-    label(1400, 828, "或月卡办理费。", 20)
-    shape(64, 855, 1656, 1, "#CAD4D4")
-    label(64, 888, "账号权限与业务经办", 22, ACCENT, 700)
-    label(1400, 938, "月卡归属校验", 21, ACCENT, 700)
-    label(1400, 976, "停车记录引用月卡时，", 20)
-    label(1400, 1006, "车辆与月卡必须同时匹配。", 20)
-    label(64, 1101, "经办人外键", 23, INK, 700)
-    label(235, 1101, "以下字段均引用系统用户的 user_id。每位用户可经办多条记录。", 19, MUTED)
+    label(64, 418, "异动记录", 23, ACCENT, 700)
+    label(64, 465, "申请时保存原班和学籍状态。", 21)
+    label(64, 507, "仅转专业或转班需要目标班。", 21)
+    label(64, 549, "同一学生最多有一笔待审申请。", 21)
+    label(64, 741, "注册名册", 23, ACCENT, 700)
+    label(64, 786, "学生与学期通过注册记录建立多对多联系。同一名学生在同一学期最多登记一次。", 21)
+    label(64, 830, "注册时保留办理当时的班级，后续异动不改写已有注册记录。", 21)
+    shape(64, 899, 1656, 1, "#CAD4D4")
+    label(64, 940, "账号权限与业务经办", 22, ACCENT, 700)
+    label(1400, 1006, "审核分工", 21, ACCENT, 700)
+    label(1400, 1045, "管理员审核他人申请，", 20)
+    label(1400, 1081, "驳回时不修改学生档案。", 20)
+    label(64, 1142, "经办人外键", 23, INK, 700)
+    label(235, 1142, "以下字段均引用系统用户的 user_id。每位用户可经办多条记录。", 19, MUTED)
     for i, (table, field, name, optional) in enumerate(OPERATORS):
-        x, y = 64 + i%3 * 568, 1158 + i//3 * 75
-        shape(x, y-35, 536, 1, "#CAD4D4")
+        x, y = 64 + i%2 * 840, 1200 + i//2 * 65
+        shape(x, y-35, 790, 1, "#CAD4D4")
         label(x, y, name, 19, INK, 600)
-        label(x+94, y, table+"."+field, 18, MUTED, font=MONO)
-        label(x+530, y, "0..1" if optional else "1", 18, ACCENT, 700, "end", MONO)
+        label(x+126, y, table+"."+field, 19, MUTED, font=MONO)
+        label(x+780, y, "0..1" if optional else "1", 19, ACCENT, 700, "end", MONO)
     out.append('</svg>')
     return "\n".join(out)+"\n"
 
 
 OPERATORS = [
-    ("ParkingRecord", "entered_by", "入场", False),
-    ("ParkingRecord", "exited_by", "出场", True),
-    ("Payment", "collected_by", "收款", False),
-    ("ChargingRule", "published_by", "发布费率", False),
-    ("CardTerm", "handled_by", "办理月卡", False),
-    ("MonthlyCard", "disabled_by", "停用月卡", True),
+    ("Student", "created_by", "建档", False),
+    ("Registration", "registered_by", "注册", False),
+    ("ChangeRequest", "submitted_by", "提交申请", False),
+    ("ChangeRequest", "reviewed_by", "审核", True),
 ]
 
 
 def read_keys():
-    sql = (ROOT / "database/schema/001_parking.sql").read_text(encoding="utf-8")
+    sql = (ROOT / "database/schema/001_students.sql").read_text(encoding="utf-8")
     tables = dict(re.findall(r"CREATE TABLE dbo\.\[(\w+)\] \((.*?)\n\);", sql, re.S))
     if tables.keys() != CARDS.keys():
         raise ValueError("实体与建表脚本不一致")

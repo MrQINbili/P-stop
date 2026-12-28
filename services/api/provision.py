@@ -76,10 +76,10 @@ def _ensure_database(db: Database, server: str, database: str, confirmed: bool):
 def _sources():
     # 001 独立运行含自己的事务；向导取同一份表定义，在目标库同一事务内安装全部对象。
     schema = _DATABASE / "schema"
-    raw = (schema / "001_parking.sql").read_text(encoding="utf-8-sig")
+    raw = (schema / "001_students.sql").read_text(encoding="utf-8-sig")
     ddl = raw[raw.index("CREATE TABLE "):raw.index("COMMIT TRANSACTION;")]
     batches = [ddl]
-    for name in ("002_functions", "003_views", "004_parking", "005_cards"):
+    for name in ("002_functions", "003_views", "004_students", "005_changes"):
         script = (schema / f"{name}.sql").read_text(encoding="utf-8-sig")
         batches.extend(b.strip() for b in re.split(r"(?im)^GO[ \t]*$", script) if b.strip())
     return batches
@@ -146,7 +146,7 @@ def _install(db: Database, scripts: list[str], username: str, digest: str):
         SET ANSI_WARNINGS ON; SET ARITHABORT ON; SET CONCAT_NULL_YIELDS_NULL ON;
         SET QUOTED_IDENTIFIER ON; SET NUMERIC_ROUNDABORT OFF;
         DECLARE @lock_result int;
-        EXEC @lock_result = sys.sp_getapplock @Resource=N'PStop.Install', @LockMode='Exclusive',
+        EXEC @lock_result = sys.sp_getapplock @Resource=N'Campus.Install', @LockMode='Exclusive',
              @LockOwner='Transaction', @LockTimeout=10000;
         IF @lock_result < 0 THROW 51700, N'初始化繁忙，请稍后重试。', 1;""")
     objects = db.query(_OBJECTS)
@@ -160,10 +160,9 @@ def _install(db: Database, scripts: list[str], username: str, digest: str):
     if db.query("SELECT TOP (1) user_id FROM dbo.SysUser"):
         if not db.query("""SELECT TOP (1) u.user_id FROM dbo.SysUser u
                 JOIN dbo.[Role] r ON r.role_id=u.role_id WHERE r.role_code='ADMIN' AND u.is_enabled=1
-                AND EXISTS (SELECT 1 FROM dbo.[Role] WHERE role_code='CASHIER')
-                AND EXISTS (SELECT 1 FROM dbo.ChargingRule f JOIN dbo.VehicleType t ON t.type_id=f.type_id
-                            WHERE t.type_name=N'小型汽车' AND f.effective_at<=dbo.fn_LocalNow())"""):
-            raise ProvisionError("库内已有数据，但缺少可用管理员、角色或生效费率，请核实原库。")
+                AND EXISTS (SELECT 1 FROM dbo.[Role] WHERE role_code='REGISTRAR')
+                """):
+            raise ProvisionError("库内已有数据，但缺少可用管理员或学籍员角色，请核实原库。")
         return
     if db.query(" UNION ALL ".join(f"SELECT TOP (1) 1 AS present FROM dbo.[{t}]" for t in tables)):
         raise ProvisionError("库内已有业务数据，不能补建初始账号。请先核查原库。")

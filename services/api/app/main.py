@@ -11,9 +11,9 @@ from fastapi.staticfiles import StaticFiles
 from setup_wizard import router as setup_router
 
 from .db import database
-from .routers import accounts, facility, parking
+from .routers import accounts, catalog, students
 
-app = FastAPI(title="停车场管理系统", docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title="高校学籍管理系统", docs_url=None, redoc_url=None, openapi_url=None)
 
 
 @app.middleware("http")
@@ -23,10 +23,10 @@ async def local_only(request: Request, call_next):
         return JSONResponse({"detail": "仅允许本机访问。"}, 403)
     if request.method not in ("GET", "HEAD"):
         origin = request.headers.get("origin")
-        if (request.headers.get("x-pstop-request") != "1"
+        if (request.headers.get("x-campus-request") != "1"
                 or (origin and origin != f"{request.url.scheme}://{host}")
                 or request.headers.get("sec-fetch-site") not in (None, "same-origin")):
-            return JSONResponse({"detail": "请从停车场系统原页面提交。"}, 403)
+            return JSONResponse({"detail": "请从学籍系统原页面提交。"}, 403)
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Content-Security-Policy"] = "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
@@ -41,14 +41,14 @@ async def invalid_input(request: Request, error: RequestValidationError):
     issue = error.errors()[0]
     field = issue.get("loc", ())[-1:]
     detail = "提交的内容不符合要求，请检查必填项、格式和取值范围。"
-    if field == ("plate",):
-        detail = "请填写普通或新能源车牌，核对省份、城市代号和号码。"
-    elif field in (("password",), ("new_password",)):
+    if field in (("student_no",), ("student_name",)):
+        detail = "请核对学号或姓名的长度及格式。"
+    elif field in (("password",), ("new_password",), ("admin_password",)):
         detail = "请核对密码，新密码为 8 至 128 位，不能全为空白。"
-    elif field in (("date_from",), ("date_to",)):
+    elif field in (("admission_date",), ("start_date",), ("end_date",)):
         detail = "请使用有效日期，格式为 YYYY-MM-DD。"
-    elif field == ("codes",):
-        detail = "请一次提交 1 至 500 个车位编号。"
+    elif field in (("reason",), ("review_note",)):
+        detail = "请输入 1 至 500 字的说明。"
     elif issue["type"] == "extra_forbidden":
         detail = "请求包含不支持的字段。"
     return JSONResponse({"detail": detail}, 422)
@@ -61,7 +61,7 @@ def health():
     return {"ok": True}
 
 
-for router in (setup_router, accounts.router, facility.router, parking.router):
+for router in (setup_router, accounts.router, catalog.router, students.router):
     app.include_router(router, prefix="/api")
 dist = Path(__file__).resolve().parents[3] / "apps" / "admin" / "dist"
 if dist.is_dir():

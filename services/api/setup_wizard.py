@@ -29,14 +29,14 @@ class Wizard:
         self.key = secrets.token_urlsafe()
         self.lock = Lock()
         self.message = ""
-        self.defaults = {"database": os.getenv("PSTOP_DEFAULT_DB", "PStop")}
+        self.defaults = {"database": os.getenv("CAMPUS_DEFAULT_DB", "CampusRecords")}
 
     def restore(self, configure: bool) -> None:
         from provision import ProvisionError, provision
 
         if configure:
-            os.environ.pop("PSTOP_DB_CONNECTION", None)
-        if os.getenv("PSTOP_DB_CONNECTION"):
+            os.environ.pop("CAMPUS_DB_CONNECTION", None)
+        if os.getenv("CAMPUS_DB_CONNECTION"):
             self.key = ""
             return
         if not self.file.is_file():
@@ -50,7 +50,7 @@ class Wizard:
         self.defaults.update(form.model_dump(exclude={"sql_password", "admin_name", "admin_password"}))
         if not configure:
             try:
-                os.environ["PSTOP_DB_CONNECTION"] = provision(**settings)
+                os.environ["CAMPUS_DB_CONNECTION"] = provision(**settings)
                 self.key = ""
             except ProvisionError as exc:
                 self.message = str(exc)
@@ -91,6 +91,6 @@ def configure(data: SetupForm, request: Request):
             write_private(wizard.file, data.model_dump(exclude={"admin_name", "admin_password"}))
         except OSError:
             raise HTTPException(500, "数据库已就绪，本机设置保存失败。请检查项目目录写入权限后重新连接。") from None
-        os.environ["PSTOP_DB_CONNECTION"] = connection
+        os.environ["CAMPUS_DB_CONNECTION"] = connection
         wizard.key = ""
         return {"required": False}

@@ -9,12 +9,12 @@ import setup_wizard
 from app.main import app
 
 BASE = "http://127.0.0.1:8081"
-SETTINGS = {"server": "test", "database": "PStop", "sql_user": "", "sql_password": "", "trust_certificate": False}
+SETTINGS = {"server": "test", "database": "Campus", "sql_user": "", "sql_password": "", "trust_certificate": False}
 
 
 @pytest.fixture
 def wizard(tmp_path, monkeypatch):
-    monkeypatch.delenv("PSTOP_DB_CONNECTION", raising=False)
+    monkeypatch.delenv("CAMPUS_DB_CONNECTION", raising=False)
     wizard = setup_wizard.Wizard(tmp_path / "connection.bin")
     app.state.wizard = wizard
     yield wizard
@@ -26,7 +26,7 @@ def test_configure_requires_a_local_one_use_key(wizard, monkeypatch):
     save = Mock()
     monkeypatch.setattr(provision, 'provision', connect)
     monkeypatch.setattr(setup_wizard, 'write_private', save)
-    headers = {"X-Setup-Token": wizard.key, "X-PStop-Request": "1", "Origin": BASE}
+    headers = {"X-Setup-Token": wizard.key, "X-Campus-Request": "1", "Origin": BASE}
     with TestClient(app, base_url=BASE) as c:
         assert c.get("/api/setup").json() == {"required": True, "locked": True}
         assert c.post("/api/setup", json=SETTINGS).status_code == 403
@@ -45,7 +45,7 @@ def test_configure_requires_a_local_one_use_key(wizard, monkeypatch):
 def test_invalid_input_hidden(wizard):
     with TestClient(app, base_url=BASE) as c:
         resp = c.post("/api/setup", json={"admin_password": "sensitive", "sql_password":"sensitive"},
-                      headers={"X-PStop-Request":"1", "X-Setup-Token":wizard.key})
+                      headers={"X-Campus-Request":"1", "X-Setup-Token":wizard.key})
         assert resp.status_code == 422 and "sensitive" not in resp.text
 
 

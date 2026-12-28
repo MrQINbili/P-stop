@@ -49,14 +49,14 @@ async function logout() {
 <template>
   <main v-if="busy || fatal" class="boot">
     <img src="/mark.svg" alt="" />
-    <p v-if="busy">正在打开停车场管理系统…</p>
+    <p v-if="busy">正在打开高校学籍管理系统…</p>
     <template v-else><p role="alert">{{ fatal }}</p><button class="btn" @click="init">重新连接</button></template>
   </main>
   <Gate v-else-if="!user" :setup="status" @ready="status={required:false}" />
   <div v-else class="shell" :class="{ compact, opening }" @keydown.esc="opening=false">
     <button v-if="opening" class="scrim" aria-label="收起导航" @click="opening=false"></button>
     <aside>
-      <div class="brand"><img src="/mark.svg" alt="" /><span>P-Stop</span>
+      <div class="brand"><img src="/mark.svg" alt="" /><span>学籍管理</span>
         <button class="icon mobile" aria-label="关闭菜单" @click="opening=false"><X /></button>
       </div>
       <nav aria-label="功能导航">

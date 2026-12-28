@@ -1,102 +1,59 @@
 <script setup lang="ts">
 import {computed} from 'vue'
-import {CarFront, CircleParking, ArrowDownLeft, ArrowUpRight, ArrowRight, Wallet, RefreshCw, Plus, CreditCard} from '@lucide/vue'
-import {api,isAdmin,useLoad} from '../api'
-import type {Area,Report,Page,Stay,Plan} from '../api/types'
-import {displayTime, money} from '../format'
-import Heading from '../components/Heading.vue'
+import {Users, GraduationCap, ClipboardCheck, Inbox, Plus, ArrowRight} from '@lucide/vue'
+import {api,useLoad,isAdmin} from '../api'
+import type {Report,Change,Page,Semester,Group} from '../api/types'
+import {displayTime,changes} from '../format'
 import Load from '../components/Load.vue'
-import Traffic from '../components/Traffic.vue'
-import AreaBars from '../components/AreaBars.vue'
-
-const {data, loading, error, refresh} = useLoad(async()=>{
-  const [areas,report,recent,packages] = await Promise.all([
-    api<Area[]>('/areas'),api<Report>('/reports'),api<Page<Stay>>('/records?page_size=5'),
-    isAdmin.value ? api<Plan[]>('/packages') : Promise.resolve([]),
-  ])
-  return {
-    areas, report, recent:recent.items, today:report.days.at(-1)!,
-    available:areas.reduce((n,a)=>n+a.available_count,0),
-    total:areas.reduce((n,a)=>n+a.total_count,0),
-    used:areas.reduce((n,a)=>n+a.occupied_count,0),
-    noPlan:!packages.some(p=>p.is_enabled),
-  }
+import Heading from '../components/Heading.vue'
+const {data,loading,error,refresh}=useLoad(async()=>{
+ const [r,queue,terms,groups]=await Promise.all([api<Report>('/reports'),api<Page<Change>>('/changes?status=PENDING&page_size=5'),api<Semester[]>('/semesters'),api<Group[]>('/classes')])
+ return {r,queue:queue.items,term:terms.find(t=>t.semester_id===r.semester_id),ready:groups.length&&terms.length}
 },[],true)
 const metrics=computed(()=>{
-  const x=data.value
-  if(!x) return []
-  return [
-    {label:'可用车位', value:x.available, hint:'车位总数 '+x.total, icon:CircleParking, to:'/spaces', tone:'green'},
-    {label:'在场车辆', value:x.used, hint:'查看在场车辆', icon:CarFront, to:'/active', tone:'blue'},
-    {label:'今日入场', value:x.today.entries, hint:'出场 '+x.today.exits+' 辆', icon:ArrowDownLeft, to:'/history?date='+x.today.date, tone:'purple'},
-    {label:isAdmin.value?'今日实收':'今日我的实收', value:money(x.today.total_revenue), hint:'收款 '+x.today.payment_count+' 笔', icon:Wallet, to:'/payments?date='+x.today.date, tone:'gold'},
-  ]
+ const r=data.value?.r
+ return r?[
+  {title:'档案总数',value:r.student_count,icon:Users,to:'/students'},
+  {title:'在读人数',value:r.active_count,icon:GraduationCap,to:'/students?status=ACTIVE'},
+  {title:'学期已注册',value:r.registered_count,icon:ClipboardCheck,to:'/registrations?semester_id='+(r.semester_id||'')},
+  {title:'待审核异动',value:r.pending_count,icon:Inbox,to:'/changes?status=PENDING'},
+ ]:[]
 })
 </script>
-
 <template>
-  <Heading :sub="data ? data.report.today+' · 今日运营概览' : undefined">
-    <button class="btn icon" title="刷新数据" aria-label="刷新数据" @click="refresh"><RefreshCw /></button>
-    <RouterLink class="btn" to="/exit"><ArrowUpRight />出场结算</RouterLink>
-    <RouterLink class="btn primary" to="/entry"><ArrowDownLeft />车辆入场</RouterLink>
-  </Heading>
-  <Load :loading="loading" :error="error" @retry="refresh">
-    <div class="stack" v-if="data">
-      <section v-if="isAdmin && (!data.total || data.noPlan)" class="intro panel panel-head">
-        <div>
-          <h2>{{ !data.total ? '先为停车场添加车位' : '设置月卡套餐' }}</h2>
-          <p>{{ !data.total ? '按区域批量生成编号，建好后即可登记车辆。' : '临停业务已可使用。办理月卡前，请先设置有效期和价格。' }}</p>
-        </div>
-        <RouterLink v-if="!data.total" class="btn primary" to="/areas"><Plus />{{ data.areas.length ? '批量建位' : '创建区域与车位' }}</RouterLink>
-        <RouterLink v-else class="btn" to="/pricing?tab=plans"><CreditCard />设置套餐</RouterLink>
-      </section>
-      <section class="metrics">
-        <RouterLink v-for="m in metrics" :key="m.label" :to="m.to" class="panel kpi">
-          <div class="pair"><span>{{ m.label }}</span><i :class="m.tone"><component :is="m.icon" /></i></div>
-          <p class="value">{{ m.value }}</p>
-          <small>{{ m.hint }} <ArrowRight /></small>
-        </RouterLink>
-      </section>
-      <div class="grid summary">
-        <section class="panel stack"><Traffic :days="data.report.days"/></section>
-        <section class="panel stack">
-          <div class="panel-head"><h2>区域使用率</h2><RouterLink to="/spaces">查看车位</RouterLink></div>
-          <AreaBars v-if="data.areas.length" :areas="data.areas"/>
-          <div class="placeholder" v-else><CircleParking />暂无停车区域</div>
-        </section>
-      </div>
-      <section class="panel stack">
-        <div class="panel-head"><h2>最近停车记录</h2><RouterLink to="/history">全部记录</RouterLink></div>
-        <div class="table-wrap" v-if="data.recent.length">
-          <table>
-            <thead><tr><th>车牌号码</th><th>所在区域</th><th>车位</th><th>入场时间</th><th>状态</th><th>操作</th></tr></thead>
-            <tbody>
-              <tr v-for="r in data.recent" :key="r.record_id">
-                <td class="plate">{{ r.plate }}</td><td>{{ r.area_name }}</td><td>{{ r.code }}</td><td>{{ displayTime(r.entered_at) }}</td>
-                <td><span class="tag" :class="{good:!r.exited_at}">{{ r.exited_at?'已出场':'在场' }}</span></td>
-                <td><RouterLink :to="r.exited_at?'/history?plate='+r.plate:'/exit?plate='+r.plate">{{ r.exited_at ? '查记录':'去结算' }}</RouterLink></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <div v-else class="placeholder"><CarFront />暂无停车记录</div>
-      </section>
-    </div>
-  </Load>
+ <Heading :sub="data ? data.r.today+'　'+(data.term?.semester_name||'尚未设置学期') : ''">
+  <RouterLink to="/changes" class="btn">学籍异动</RouterLink><RouterLink to="/students" class="btn primary"><Plus/>学生建档</RouterLink>
+ </Heading>
+ <Load :loading="loading" :error="error" @retry="refresh">
+  <div class="stack" v-if="data">
+   <section class="panel hero panel-head" v-if="isAdmin && !data.ready">
+    <div><h2>设置教学基础数据</h2><p>按顺序添加院系、专业、班级，再设置注册学期。</p></div>
+    <RouterLink class="btn primary" to="/catalog">开始设置<ArrowRight/></RouterLink>
+   </section>
+   <div class="metrics">
+    <RouterLink v-for="m in metrics" :key="m.title" :to="m.to" class="panel metric"><div class="pair">{{m.title}}<component :is="m.icon"/></div><div class="value">{{m.value}}</div></RouterLink>
+   </div>
+   <div class="split">
+    <section class="panel stack">
+     <div class="panel-head"><h2>待审核申请</h2><RouterLink to="/changes?status=PENDING">查看全部</RouterLink></div>
+     <div class="placeholder" v-if="!data.queue.length"><Inbox/>暂无待审核申请</div>
+     <div v-else class="sheet"><article v-for="c in data.queue" :key="c.request_id">
+      <div class="pair"><b>{{c.student_name}} · {{changes[c.change_type]}}</b><RouterLink :to="{path:'/changes',query:{q:c.student_no,status:'PENDING'}}">查看</RouterLink></div>
+      <small>{{c.student_no}}　{{c.from_class_name}}　{{displayTime(c.submitted_at)}}</small>
+     </article></div>
+    </section>
+    <section class="panel stack">
+     <div class="panel-head"><h2>学籍分布</h2><RouterLink to="/reports">院系统计</RouterLink></div>
+     <div v-for="m in [{name:'在读',n:data.r.active_count},{name:'休学',n:data.r.suspended_count},{name:'退学',n:data.r.withdrawn_count},{name:'毕业',n:data.r.graduated_count}]" :key="m.name">
+      <div class="pair">{{m.name}}<b>{{m.n}} 人</b></div>
+      <progress :value="m.n" :max="data.r.student_count||1" :aria-label="m.name"></progress>
+     </div>
+    </section>
+   </div>
+   <section class="panel panel-head"><div><h2>学期注册</h2><p class="muted">办理注册前，请先核对学生的学号、所在班级与学期。</p></div><RouterLink class="btn" to="/registrations">办理注册</RouterLink></section>
+  </div>
+ </Load>
 </template>
 <style scoped>
-.intro {background:var(--ice);border-color:var(--blue-border)}
-.intro h2 {color:var(--active)}
-.intro p {margin-top:var(--xs);color:var(--muted)}
-.kpi {display:flex;flex-direction:column;gap:var(--s);color:var(--ink);transition:border-color var(--fast)}
-.kpi:hover {text-decoration:none!important;border-color:var(--nav-accent)}
-.kpi .pair {color:var(--muted);font-weight:550}
-.kpi small {display:flex;align-items:center;gap:var(--xs)}
-.kpi small svg {width:var(--text)}
-.kpi i {display:grid;place-items:center;width:var(--pad);height:var(--pad);border-radius:var(--r)}
-.green {color:var(--teal);background:var(--mint)}
-.blue {color:var(--primary);background:var(--ice)}
-.purple {color:var(--active);background:var(--subtle)}
-.gold {color:var(--amber);background:var(--peach)}
-@media(min-width:76.01rem) {.summary {grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}}
+progress {accent-color:var(--primary);width:100%;height:var(--m)}
 </style>

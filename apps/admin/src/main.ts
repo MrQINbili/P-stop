@@ -17,5 +17,5 @@ const router = createRouter({
   ],
   scrollBehavior: () => ({top:0}),
 })
-router.afterEach(route => { document.title = route.meta.title + ' · P-Stop 停车场' })
+router.afterEach(route => { document.title = route.meta.title + ' · 高校学籍' })
 createApp(App).use(router).mount('#app')
