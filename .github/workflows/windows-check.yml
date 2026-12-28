@@ -22,7 +22,8 @@ jobs:
           $env:UV_PYTHON_NO_REGISTRY = 'true'
           "" | & .\一键启动.cmd --build-only
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          if (!(Test-Path 'apps/admin/.campus-runtime/node-*/node-*/node.exe')) { throw 'Portable Node not found' }
+          if ((Test-Path 'apps/admin/.campus-runtime/node-*') -or (Test-Path 'apps/admin/node_modules')) { throw 'Unexpected frontend download' }
+          if (!(Test-Path 'apps/admin/dist/index.html')) { throw 'Missing web bundle' }
           if (!(Test-Path 'services/api/.campus-runtime/python/*/python.exe')) { throw 'Portable Python not found' }
       - name: Verify SQL assertions in separate empty database
         if: always() && env.CAMPUS_TEST_MAJOR == '17'
@@ -32,6 +33,9 @@ jobs:
           sqlcmd -C -E -S $env:CAMPUS_TEST_SERVER -d master -b -Q "CREATE DATABASE [CampusValidation]"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           sqlcmd -C -E -S $env:CAMPUS_TEST_SERVER -d CampusValidation -b -I -f 65001 -i verify.sql
+      - name: Install browser test tools after the no-Node startup check
+        working-directory: apps/admin
+        run: npm ci --no-audit --no-fund
       - name: Launch and exercise setup, API, restart and browser
         if: always() && steps.build.outcome == 'success' && env.CAMPUS_TEST_SERVER != ''
         shell: pwsh

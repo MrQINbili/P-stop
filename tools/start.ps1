@@ -37,14 +37,22 @@ function Get-PortableTool($cache, $name, $url, $hash, $relativeExe) {
     if ((Test-Path -LiteralPath $exe) -and (Test-Path -LiteralPath $ready) -and
         [IO.File]::ReadAllText($ready) -eq $hash) { return $exe }
 
-    Write-Host "正在下载 $name，请保持网络连接…"
+    Write-Host "正在下载 $name，请保持网络连接… $url"
     $zip = Join-Path $cache "$name.zip"
-    $options = @{}
-    if ($env:HTTPS_PROXY) { $options.Proxy = $env:HTTPS_PROXY }
-    Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $zip @options
+    $curl = Join-Path $env:SystemRoot 'System32\curl.exe'
+    if (Test-Path -LiteralPath $curl) {
+        & $curl --fail --location --progress-bar --connect-timeout 15 --max-time 180 --retry 1 --output $zip $url
+        if ($LASTEXITCODE -ne 0) { throw "$name 下载未完成，错误码 $LASTEXITCODE。请检查上方网址是否能访问。" }
+    } else {
+        $options = @{}
+        if ($env:HTTPS_PROXY) { $options.Proxy = $env:HTTPS_PROXY }
+        Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $zip -TimeoutSec 180 @options
+    }
+    Write-Host "正在校验 $name…"
     if ((Get-LocalDigest $zip) -ne $hash) {
         throw "$name 文件校验失败，未执行。请检查下载网络后重试。"
     }
+    Write-Host "正在解压 $name，此时不需要网络…"
     Expand-Archive -LiteralPath $zip -DestinationPath $folder -Force
     if (!(Test-Path -LiteralPath $exe)) { throw "$name 解压不完整，请重试。" }
     [IO.File]::WriteAllText($ready, $hash)
@@ -81,11 +89,13 @@ function Initialize-Api {
 
 function Get-FrontendManifest {
     $files = @(Get-ChildItem -LiteralPath $admin -File)
+    $bundle = Join-Path $root '成品\学籍管理网页.zip'
+    if (Test-Path -LiteralPath $bundle) { $files += Get-Item -LiteralPath $bundle }
     foreach ($dir in 'src','public','dist') {
         if (Test-Path -LiteralPath $dir) { $files += Get-ChildItem -LiteralPath $dir -File -Recurse }
     }
     $lines = foreach ($f in $files | Sort-Object FullName) {
-        $f.FullName.Substring($admin.Length) + ' ' + (Get-LocalDigest $f.FullName)
+        $f.FullName.Substring($root.Length) + ' ' + (Get-LocalDigest $f.FullName)
     }
     return $lines -join "`n"
 }
@@ -97,6 +107,15 @@ function Initialize-Frontend {
         [IO.File]::ReadAllText($stamp) -eq (Get-FrontendManifest)) { return }
 
     [IO.Directory]::CreateDirectory($cache) | Out-Null
+    Write-Host '正在检查项目附带的网页…'
+    & $python (Join-Path $PSScriptRoot 'web_bundle.py') --restore
+    if ($LASTEXITCODE -eq 0) {
+        [IO.File]::WriteAllText($stamp, (Get-FrontendManifest))
+        Write-Host '网页已就绪，跳过 Node.js 和 npm。'
+        return
+    }
+    if ($LASTEXITCODE -ne 2) { throw '读取网页包失败，请重新获取完整项目。' }
+    Write-Host '网页源码已修改或预构建包缺失，准备本地构建。'
     $installed = Get-Command node.exe -CommandType Application -ErrorAction SilentlyContinue
     if ($installed -and ((& $installed.Source --version) -match '^v(24|26)\.')) {
         $node = $installed.Source
