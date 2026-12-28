@@ -122,6 +122,41 @@ def configure(browser, fragment, admin, password):
     assert browser.api("setup") == {"required": False} and browser.api("health")["ok"]
 
 
+def check_demo(browser, admin, password):
+    browser.api("auth/login", {"username": admin, "password": password})
+    original = browser.api("students")["total"]
+
+    def import_rows(answer):
+        subprocess.run(["cmd.exe", "/d", "/c", "一键导入演示数据.cmd"], cwd=ROOT,
+                       input=answer + b"\r\n\r\n", timeout=120, check=True)
+
+    import_rows(b"N")
+    assert browser.api("students")["total"] == original
+    import_rows(b"Y")
+    import_rows(b"Y")
+    assert browser.api("students")["total"] == original + 120
+    assert browser.api("students?q=UI2026001")["total"] == 1
+    for path, code, count in [("departments","department_code",3), ("majors","major_code",6),
+                             ("classes","class_code",24)]:
+        assert sum(r[code].startswith("DEMO-") for r in browser.api(path)) == count
+    assert browser.api("registrations?q=DEMO-")["total"] == 234
+    assert browser.api("changes?q=DEMO-")["total"] == 11
+    pending = browser.api("changes?q=DEMO-&status=PENDING")
+    assert pending["total"] == 3
+    moved = browser.api("students?q=DEMO-001")["items"][0]
+    history = browser.api(f"students/{moved['student_id']}")["registrations"]
+    assert len(history) == 2 and all(r["class_id"] != moved["class_id"] for r in history)
+    req = pending["items"][0]["request_id"]
+    browser.api(f"changes/{req}/review", {"decision":"APPROVED", "review_note":"演示复核"})
+    semester = next(t for t in browser.api("semesters") if t["semester_name"].startswith("演示学期") and t["is_current"])
+    student = browser.api("students?q=DEMO-010")["items"][0]
+    browser.api("registrations", {"student_id":student["student_id"], "semester_id":semester["semester_id"]})
+    import_rows(b"Y")
+    assert browser.api("changes?q=DEMO-&status=PENDING")["total"] == 2
+    assert browser.api("registrations?q=DEMO-")["total"] == 235
+    print("PASS - demo import, cancel, repeat, historical class, live review and registration")
+
+
 def main():
     check_runner()
     sys.path.insert(0, str(API))
@@ -152,6 +187,7 @@ def main():
         print("Launcher: live browser checks", flush=True)
         subprocess.run(["node", "apps/admin/tests/live.mjs"], cwd=ROOT, check=True,
                        env=dict(env, CAMPUS_E2E_URL=browser.origin), timeout=300)
+        check_demo(browser, admin, password)
     print("PASS - Windows startup, setup, restart, retention, API and UI")
 
 

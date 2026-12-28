@@ -13,10 +13,10 @@ const actions:Record<string,string> = {
   CHANGE_SUBMIT:'异动申请',CHANGE_APPROVE:'审批通过',CHANGE_REJECT:'审批驳回',
   DEPARTMENT_CREATE:'新增院系',DEPARTMENT_UPDATE:'更正院系',MAJOR_CREATE:'新增专业',MAJOR_UPDATE:'更正专业',
   CLASS_CREATE:'新增班级',CLASS_UPDATE:'更正班级',SEMESTER_CREATE:'新增学期',SEMESTER_UPDATE:'更正学期',
-  PASSWORD_CHANGE:'修改密码', USER_CREATE:'新增用户', USER_UPDATE:'编辑用户',
+  DEMO_IMPORT:'导入模拟数据', PASSWORD_CHANGE:'修改密码', USER_CREATE:'新增用户', USER_UPDATE:'编辑用户',
 }
 const targets:Record<string,string> = {
-  Department:'院系',Major:'专业',ClassGroup:'班级',Semester:'学期',
+  CampusDemo:'教学演示',Department:'院系',Major:'专业',ClassGroup:'班级',Semester:'学期',
   Student:'学生',Registration:'学期注册',ChangeRequest:'学籍异动',SysUser:'用户',
 }
 </script>
