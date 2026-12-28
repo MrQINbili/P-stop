@@ -115,7 +115,7 @@ def test_contract_matches_dictionary():
 def sessions(monkeypatch):
     master, target = Mock(), Mock()
     master.one.return_value = dict(db_id=5, major=17, local_db=1)
-    target.one.return_value = dict(id=5, visible=1)
+    target.one.return_value = dict(id=5, visible=1, upgraded=False)
 
     @contextmanager
     def session(connection, *, autocommit):

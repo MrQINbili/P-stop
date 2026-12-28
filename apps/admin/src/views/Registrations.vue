@@ -48,8 +48,8 @@ function submit(){
    <button class="btn primary">查询</button>
   </form>
   <Load :loading="loading" :error="error" :empty="!data?.items.length" hint="暂无注册记录" @retry="refresh">
-   <div class="table-wrap"><table><thead><tr><th>学号</th><th>姓名</th><th>学期</th><th>注册时专业 / 班级</th><th>办理时间</th><th>经办人</th></tr></thead>
-    <tbody><tr v-for="r in data?.items" :key="r.registration_id"><td>{{r.student_no}}</td><td>{{r.student_name}}</td><td>{{r.semester_name}}</td><td>{{r.major_name}} / {{r.class_name}}</td><td>{{displayTime(r.registered_at)}}</td><td>{{r.operator_name}}</td></tr></tbody>
+   <div class="table-wrap"><table><thead><tr><th>学号</th><th>姓名</th><th>学期</th><th>注册时专业 / 班级</th><th>办理时间</th><th>经办人</th><th>操作</th></tr></thead>
+    <tbody><tr v-for="r in data?.items" :key="r.registration_id"><td>{{r.student_no}}</td><td>{{r.student_name}}</td><td>{{r.semester_name}}</td><td>{{r.major_name}} / {{r.class_name}}</td><td>{{displayTime(r.registered_at)}}</td><td>{{r.operator_name}}</td><td><RouterLink :to="{path:'/students',query:{edit:r.student_id,registration:r.registration_id}}">编辑</RouterLink></td></tr></tbody>
    </table></div>
   </Load>
   <Pager v-if="data" v-model="page" :size="size" :total="data.total"/>

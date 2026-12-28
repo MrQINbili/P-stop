@@ -23,6 +23,17 @@ class StudentInfo(Form):
     gender: Literal["M", "F"]
 
 
+class EditStudent(StudentInfo):
+    registration_id: Number | None = None
+    semester_id: Number | None = None
+
+    @model_validator(mode="after")
+    def check_registration(self):
+        if (self.registration_id is None) != (self.semester_id is None):
+            raise ValueError("更改学期时须指定注册记录和目标学期。")
+        return self
+
+
 class NewStudent(StudentInfo):
     student_no: Short
     admission_date: Day
@@ -78,9 +89,15 @@ def paginate(db: Database, page: Page, sql: str, order: str, q: str = "", **filt
     return {"items": items, "total": total}
 
 
-ROSTER = """SELECT s.*,p.request_id AS pending_request_id
+ROSTER = """SELECT s.*,p.request_id AS pending_request_id, term.semester_id, term.semester_name
             FROM dbo.v_StudentRoster s LEFT JOIN dbo.ChangeRequest p
-            ON p.student_id=s.student_id AND p.status='PENDING'"""
+            ON p.student_id=s.student_id AND p.status='PENDING'
+            OUTER APPLY (
+                SELECT TOP (1) t.semester_id,t.semester_name
+                FROM dbo.Registration r JOIN dbo.Semester t ON t.semester_id=r.semester_id
+                WHERE r.student_id=s.student_id
+                ORDER BY t.start_date DESC, r.registration_id DESC
+            ) term"""
 REGISTRATIONS = "SELECT r.*,r.registered_by_name AS operator_name FROM dbo.v_RegistrationHistory r"
 CHANGES = """SELECT c.*, c.submitted_by_name AS submitter_name,c.reviewed_by_name AS reviewer_name
              FROM dbo.v_ChangeHistory c"""
@@ -112,10 +129,26 @@ def create_student(data: NewStudent, request: Request):
 
 
 @router.patch("/students/{student_id}")
-def edit_student(student_id: Id, data: StudentInfo, request: Request):
+def edit_student(student_id: Id, data: EditStudent, request: Request):
     with access(request) as (db, actor):
         db.one("""UPDATE dbo.Student SET student_name=?,gender=?
                   OUTPUT inserted.student_id WHERE student_id=?""", data.student_name, data.gender, student_id)
+        if data.registration_id is not None:
+            # 学生行锁与注册过程串行。更正学期时保留注册时的班级和经办历史。
+            db.one("""SELECT registration_id FROM dbo.Registration WITH (UPDLOCK,HOLDLOCK)
+                      WHERE registration_id=? AND student_id=?""", data.registration_id, student_id)
+            valid = db.query("""SELECT t.semester_id FROM dbo.Semester t CROSS JOIN dbo.Student s
+                                WHERE t.semester_id=? AND s.student_id=? AND t.end_date>=s.admission_date""",
+                             data.semester_id, student_id)
+            if not valid:
+                raise HTTPException(422, "所选学期不存在或早于入学日期。")
+            if db.query("""SELECT registration_id FROM dbo.Registration
+                           WHERE student_id=? AND semester_id=? AND registration_id<>?""",
+                        student_id, data.semester_id, data.registration_id):
+                raise HTTPException(409, "该生已注册目标学期。")
+            db.query("UPDATE dbo.Registration SET semester_id=? WHERE registration_id=?",
+                     data.semester_id, data.registration_id)
+            db.audit(actor["user_id"], "REGISTRATION_UPDATE", "Registration", data.registration_id, "更正注册学期")
         db.audit(actor["user_id"], "STUDENT_UPDATE", "Student", student_id, "更正学生基本信息")
         return {"ok": True}
 

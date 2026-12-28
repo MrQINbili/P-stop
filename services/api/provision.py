@@ -157,6 +157,9 @@ def _install(db: Database, scripts: list[str], username: str, digest: str):
             db.query(batch)
         objects = db.query(_OBJECTS)
     tables = _validate(db, objects, scripts)
+    upgrade = (_DATABASE / "migrations/001_admin_review.sql").read_text(encoding="utf-8")
+    if db.one(upgrade)["upgraded"]:
+        db.query(next(batch for batch in scripts if batch.startswith("CREATE OR ALTER PROCEDURE dbo.usp_ReviewChange")))
     if db.query("SELECT TOP (1) user_id FROM dbo.SysUser"):
         if not db.query("""SELECT TOP (1) u.user_id FROM dbo.SysUser u
                 JOIN dbo.[Role] r ON r.role_id=u.role_id WHERE r.role_code='ADMIN' AND u.is_enabled=1

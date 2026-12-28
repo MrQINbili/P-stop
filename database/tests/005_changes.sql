@@ -34,15 +34,8 @@ BEGIN TRY
     SELECT @s = student_id FROM dbo.Student WHERE student_no = N'002';
     EXEC dbo.usp_RegisterStudent @s,@sem,@clerk;
 
-    EXEC dbo.usp_SubmitChange @s,'SUSPEND',NULL,N'测试自审',@admin;
+    EXEC dbo.usp_SubmitChange @s,'SUSPEND',NULL,N'测试管理员提交',@admin;
     SELECT @q = request_id FROM dbo.ChangeRequest WHERE status = 'PENDING';
-    BEGIN TRY
-        EXEC dbo.usp_ReviewChange @q,'APPROVED',N'自审',@admin;
-        THROW 51501, N'不应允许自审。', 1;
-    END TRY
-    BEGIN CATCH
-        IF ERROR_NUMBER() <> 51400 THROW;
-    END CATCH;
     BEGIN TRY
         EXEC dbo.usp_ReviewChange @q,'APPROVED',N'越权审核',@clerk;
         THROW 51502, N'不应允许学籍员审核。', 1;
@@ -50,14 +43,10 @@ BEGIN TRY
     BEGIN CATCH
         IF ERROR_NUMBER() <> 51400 THROW;
     END CATCH;
-    -- 仅测试事务模拟管理员提交后另一管理员审核。
-    INSERT dbo.SysUser(role_id,username,password_hash,display_name,is_enabled)
-    SELECT role_id,N'peer-admin','invalid-for-login',N'复核人',1 FROM dbo.[Role] WHERE role_code = 'ADMIN';
-    DECLARE @peer int = SCOPE_IDENTITY();
-    EXEC dbo.usp_ReviewChange @q,'REJECTED',N'驳回测试',@peer;
+    EXEC dbo.usp_ReviewChange @q,'REJECTED',N'管理员处理本人提交的申请',@admin;
     IF NOT EXISTS (SELECT 1 FROM dbo.Student WHERE student_id = @s AND status = 'ACTIVE')
        OR NOT EXISTS (SELECT 1 FROM dbo.v_ChangeHistory WHERE request_id = @q AND status = 'REJECTED'
-                      AND reviewed_by = @peer AND from_class_id = @original)
+                      AND reviewed_by = @admin AND from_class_id = @original)
         THROW 51503, N'驳回结果有误。', 1;
 
     BEGIN TRY

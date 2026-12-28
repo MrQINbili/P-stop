@@ -206,10 +206,10 @@ button:hover,select:hover {border-color:var(--hot)}
       <tr><td>学生建档与信息查询</td><td>可以办理</td><td>可以办理</td></tr>
       <tr><td>学期注册与异动申请</td><td>可以办理</td><td>可以办理</td></tr>
       <tr><td>审核他人的申请</td><td>无权限</td><td>可以办理</td></tr>
-      <tr><td>审核本人提交的申请</td><td>无权限</td><td>禁止自审</td></tr>
+      <tr><td>审核本人提交的申请</td><td>无权限</td><td>可以办理</td></tr>
       <tr><td>基础数据、用户与操作日志</td><td>无管理权限</td><td>负责管理</td></tr>
     </tbody></table>
-    <p class="note">即使由管理员提交申请，也必须交给另一名管理员审核。</p>
+    <p class="note">管理员可处理本人提交的待审申请，系统会保留提交人、审核人和意见。</p>
   </div>
 </section>
 
@@ -386,7 +386,7 @@ WHERE status = &#x27;PENDING&#x27;;</pre>
   <div class="body">
     <div class="steps">
       <article class="step"><h3>提交</h3><p>保存申请原因、原班级和原学籍状态，标记为待审。</p></article>
-      <article class="step"><h3>审核</h3><p>由另一名具有管理员权限的用户核对申请并填写意见。</p></article>
+      <article class="step"><h3>审核</h3><p>管理员核对待审申请并填写意见。</p></article>
       <article class="step"><h3>处理</h3><p>通过时更新档案和批复。驳回时只保留决定与原因，原档案不变。</p></article>
     </div>
     <p class="note">提交申请、审核处理和查询结果要使用同一个申请编号。已经处理的申请不能再次审批。</p>
@@ -476,7 +476,7 @@ def review(request_id: Id, data: Review, request: Request):
     <table class="compact"><thead><tr><th>测试场景</th><th>执行操作</th><th>应核对的结果</th></tr></thead><tbody>
       <tr><td>重复注册</td><td>同一学生连续办理两次本学期注册</td><td>只保留一条注册记录。</td></tr>
       <tr><td>跨专业转班</td><td>用转班申请选择另一专业</td><td>拒绝无效目标。</td></tr>
-      <tr><td>自己审批</td><td>管理员审核本人提交的申请</td><td>拒绝处理，申请仍为待审。</td></tr>
+      <tr><td>管理员审批</td><td>管理员审核本人提交的申请</td><td>允许处理，记录审核人和意见。</td></tr>
       <tr><td>驳回申请</td><td>填写意见后驳回休学申请</td><td>保留原状态和审核意见。</td></tr>
       <tr><td>转专业获批</td><td>对照当前档案和注册历史</td><td>当前班级更新，原注册班级不变。</td></tr>
     </tbody></table>

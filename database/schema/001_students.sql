@@ -105,7 +105,7 @@ CREATE TABLE dbo.[ChangeRequest] ( -- 学籍异动
     submitted_at datetime2(0) NOT NULL, -- 提交时刻
     submitted_by int NOT NULL REFERENCES dbo.[SysUser](user_id), -- 提交人
     reviewed_at datetime2(0) NULL, -- 审核时刻
-    reviewed_by int NULL REFERENCES dbo.[SysUser](user_id), -- 审核人，不得为提交人
+    reviewed_by int NULL REFERENCES dbo.[SysUser](user_id), -- 审核人
     review_note nvarchar(500) NULL, -- 审核意见，处理后必填
     CHECK (LEN(TRIM(reason)) > 0),
     CHECK ((from_status = 'ACTIVE' AND change_type IN ('TRANSFER_MAJOR','TRANSFER_CLASS','SUSPEND','WITHDRAW','GRADUATE'))
@@ -114,7 +114,7 @@ CREATE TABLE dbo.[ChangeRequest] ( -- 学籍异动
         OR (change_type NOT IN ('TRANSFER_MAJOR','TRANSFER_CLASS') AND target_class_id IS NULL)),
     CHECK ((status = 'PENDING' AND reviewed_at IS NULL AND reviewed_by IS NULL AND review_note IS NULL)
         OR (status IN ('APPROVED','REJECTED') AND reviewed_at IS NOT NULL AND reviewed_at >= submitted_at
-            AND reviewed_by IS NOT NULL AND reviewed_by <> submitted_by
+            AND reviewed_by IS NOT NULL
             AND review_note IS NOT NULL AND LEN(TRIM(review_note)) > 0))
 );
 CREATE UNIQUE INDEX UX_Change_Pending ON dbo.[ChangeRequest](student_id) WHERE status = 'PENDING';

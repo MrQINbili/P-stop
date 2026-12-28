@@ -9,7 +9,7 @@ import Pager from '../components/Pager.vue'
 
 const {data, loading, error, refresh, page, size} = useList<Log>('/logs')
 const actions:Record<string,string> = {
-  STUDENT_CREATE:'学生建档',STUDENT_UPDATE:'档案更正',REGISTER:'学期注册',
+  STUDENT_CREATE:'学生建档',STUDENT_UPDATE:'档案更正',REGISTER:'学期注册',REGISTRATION_UPDATE:'更改注册学期',
   CHANGE_SUBMIT:'异动申请',CHANGE_APPROVE:'审批通过',CHANGE_REJECT:'审批驳回',
   DEPARTMENT_CREATE:'新增院系',DEPARTMENT_UPDATE:'更正院系',MAJOR_CREATE:'新增专业',MAJOR_UPDATE:'更正专业',
   CLASS_CREATE:'新增班级',CLASS_UPDATE:'更正班级',SEMESTER_CREATE:'新增学期',SEMESTER_UPDATE:'更正学期',

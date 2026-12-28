@@ -157,6 +157,29 @@ def check_demo(browser, admin, password):
     print("PASS - demo import, cancel, repeat, historical class, live review and registration")
 
 
+def simulate_old_review_rules():
+    from local_settings import read_private
+    from provision import _session, _sources, make_connection
+
+    # 只在 check_runner 守护的临时库中，重现旧版约束和过程。
+    with _session(make_connection(**read_private(CONFIG)), autocommit=False) as db:
+        db.query("""DECLARE @name sysname, @definition nvarchar(max);
+                    SELECT @name=name, @definition=definition FROM sys.check_constraints
+                    WHERE parent_object_id=OBJECT_ID(N'dbo.ChangeRequest')
+                      AND definition LIKE N'%reviewed_at%';
+                    DECLARE @sql nvarchar(max)=N'ALTER TABLE dbo.ChangeRequest DROP CONSTRAINT '+QUOTENAME(@name)
+                      +N'; ALTER TABLE dbo.ChangeRequest ADD CHECK ('+@definition
+                      +N' AND (reviewed_by IS NULL OR reviewed_by <> submitted_by));';
+                    EXEC sys.sp_executesql @sql;""")
+        proc = next(s for s in _sources() if s.startswith("CREATE OR ALTER PROCEDURE dbo.usp_ReviewChange"))
+        block = """        IF EXISTS (SELECT 1 FROM dbo.ChangeRequest
+                     WHERE request_id=@request_id AND submitted_by=@operator_id)
+            THROW 51400, N'申请人不能审核本人的申请。', 1;
+"""
+        db.query(proc.replace("        SET @now = dbo.fn_LocalNow();", block+"        SET @now = dbo.fn_LocalNow();", 1))
+    print("Launcher: installed legacy review rules for upgrade regression", flush=True)
+
+
 def main():
     check_runner()
     sys.path.insert(0, str(API))
@@ -177,6 +200,7 @@ def main():
         subprocess.run([sys.executable, "tools/test-windows-api.py"], cwd=ROOT, check=True,
                        env=dict(env, CAMPUS_E2E_URL=browser.origin), timeout=300)
 
+    simulate_old_review_rules()
     print("Launcher: restart, restore DPAPI configuration and verify retained data", flush=True)
     with command() as child:
         browser, fragment = wait_ready(child, session)

@@ -159,19 +159,29 @@ def main():
     reg = dict(student_id=sid, semester_id=term)
     simultaneous(admin, registrar, lambda c: c.post("/registrations", reg, (200, 409)), "registration_id")
     assert registrar.get("/registrations", semester_id=term)["total"] == 1
+    registered = registrar.get("/students", q=student["student_no"])["items"][0]
+    assert registered["semester_id"] == term
+    registration = registrar.get("/registrations", q=student["student_no"])["items"][0]
+    registrar.patch(f"/students/{sid}", {"student_name":"合成测试乙","gender":"F",
+        "registration_id":registration["registration_id"],"semester_id":2147483647}, 422)
+    correction = {"student_name":"合成测试乙","gender":"F","registration_id":registration["registration_id"]}
+    other_term = admin.post("/semesters", {"semester_name":"冲突测试学期","start_date":today,"end_date":today})["semester_id"]
+    temp = registrar.post("/registrations", {"student_id":sid,"semester_id":other_term})["registration_id"]
+    registrar.patch(f"/students/{sid}", {**correction,"semester_id":other_term}, 409)
+    # 再次确认目标和原注册记录都保留。
+    assert registrar.get("/registrations", semester_id=other_term)["items"][0]["registration_id"] == temp
+    assert registrar.get("/registrations", semester_id=term)["items"][0]["registration_id"] == registration["registration_id"]
 
-    print("API: approval separation, rejection, no duplicate pending requests", flush=True)
+    print("API: administrator approval, rejection, no duplicate pending requests", flush=True)
     own = change(admin, sid, "SUSPEND")
-    review(admin, own, expected=403)
     review(registrar, own, expected=403)
     second = Client(origin)
     second.post("/auth/login", {"username": os.environ["CAMPUS_E2E_ADMIN"], "password": os.environ["CAMPUS_E2E_PASSWORD"]})
-    review(second, own, expected=403)
+    review(second, own, "REJECTED")
     reviewer = Client(origin)
     login = {"username": "api-e2e-reviewer", "password": secrets.token_urlsafe(24)}
     rid = admin.post("/users", {**login, "display_name": "接口复核", "role_code": "ADMIN"})["user_id"]
     reviewer.post("/auth/login", login)
-    review(reviewer, own, "REJECTED")
     assert registrar.get(f"/students/{sid}")["student"]["status"] == "ACTIVE"
     change(registrar, sid, "TRANSFER_CLASS", classes[2], 409)
     req = change(registrar, sid, "TRANSFER_CLASS", classes[1])

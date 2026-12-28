@@ -30,7 +30,7 @@ def database_error(number: int | None) -> HTTPException:
     if number in _CONFLICTS:
         return HTTPException(409, _CONFLICTS[number])
     if number == 51400:
-        return HTTPException(403, "当前账号无权执行此操作，且不能审批本人提交的申请。")
+        return HTTPException(403, "当前账号无权执行此操作。")
     if number == 51401:
         return HTTPException(404, "未找到对应记录。")
     if number in (8115, 517):

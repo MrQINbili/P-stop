@@ -2,7 +2,7 @@
 import {ref,computed,reactive,onMounted,watch} from 'vue'
 import {useRoute} from 'vue-router'
 import {Plus} from '@lucide/vue'
-import {api,user,isAdmin,useAction,useLoad,useList,post,notify} from '../api'
+import {api,isAdmin,useAction,useLoad,useList,post,notify} from '../api'
 import type {Student,Detail,Change,Group,ChangeType} from '../api/types'
 import {displayTime,decisionNames,changes,statusNames,isTransfer,allowedTypes} from '../format'
 import Heading from '../components/Heading.vue'
@@ -29,7 +29,7 @@ const destinations=computed(()=>groups.data.value?.filter(g=>{
  return s && g.class_id!==s.class_id && g.entry_year===s.entry_year &&
  (type.value==='TRANSFER_MAJOR'?s.major_id!==g.major_id:s.major_id===g.major_id)
 }) || [])
-const canReview=computed(()=>isAdmin.value && current.value?.status==='PENDING' && current.value.submitted_by!==user.value?.user_id)
+const canReview=computed(()=>isAdmin.value && current.value?.status==='PENDING')
 watch(student,()=>{type.value='';reason.value=''})
 watch(type,()=>{target.value=0})
 function show(c:Change){current.value=c;decision.value='';note.value='';issue.value='';modal.value=true}
@@ -47,7 +47,7 @@ function submit(){
    notify('审核结果已保存')
   } else {
    await post('/changes',{student_id:student.value!.student_id,change_type:type.value,target_class_id:isTransfer(type.value)?target.value:null,reason:reason.value})
-   notify('申请已提交，请由另一位管理员审核。')
+   notify('申请已提交，请在异动列表审核。')
   }
   modal.value=false
   Object.assign(filter,{q:current.value?.student_no||student.value!.student_no,status:'',change_type:''});search(filter)
@@ -55,7 +55,7 @@ function submit(){
 }
 </script>
 <template>
- <Heading sub="提交后保留原学籍，审批通过时才更新。申请人不能审核自己的申请。">
+ <Heading sub="提交后保留原学籍，审批通过时才更新。待审申请由管理员处理。">
   <button class="btn primary" @click="start()"><Plus/>发起申请</button>
  </Heading>
  <p v-if="issue&&!modal" role="alert" class="error">{{issue}}</p>
@@ -71,7 +71,7 @@ function submit(){
     <tbody><tr v-for="c in data?.items" :key="c.request_id">
      <td>{{c.student_no}}</td><td>{{c.student_name}}</td><td>{{changes[c.change_type]}}</td><td>{{displayTime(c.submitted_at)}}</td><td>{{c.submitter_name}}</td>
      <td><span class="tag" :class="{good:c.status==='APPROVED',warn:c.status==='PENDING'}">{{decisionNames[c.status]}}</span></td>
-     <td><button class="link" @click="show(c)">{{isAdmin && c.submitted_by!==user?.user_id && c.status==='PENDING'?'审核':'详情'}}</button></td>
+     <td><button class="link" @click="show(c)">{{isAdmin && c.status==='PENDING'?'审核':'详情'}}</button></td>
     </tr></tbody>
    </table></div>
   </Load>
@@ -94,7 +94,7 @@ function submit(){
      <label>审核意见<textarea required v-model.trim="note" maxlength="500"></textarea></label>
      <p v-if="decision==='APPROVED'" class="notice">确认后立即生效，请核对学生与异动类型。</p>
     </template>
-    <p v-else-if="current.status==='PENDING'" class="notice">需要由未提交本申请的管理员复核。</p>
+    <p v-else-if="current.status==='PENDING'" class="notice">等待管理员审核。</p>
    </template>
    <template v-else>
     <StudentLookup v-model="student"/>

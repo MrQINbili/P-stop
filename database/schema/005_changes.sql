@@ -71,7 +71,7 @@ BEGIN
     SET NOCOUNT ON;
     DECLARE @outer_tran int = @@TRANCOUNT, @student_id int, @current_class int, @current_status varchar(16),
             @from_class int, @from_status varchar(16), @change_type varchar(20), @target_class int,
-            @state varchar(16), @new_status varchar(16), @author int, @now datetime2(0);
+            @state varchar(16), @new_status varchar(16), @now datetime2(0);
     IF @outer_tran = 0 SET XACT_ABORT ON;
     BEGIN TRY
         IF @outer_tran = 0 BEGIN TRANSACTION;
@@ -88,13 +88,12 @@ BEGIN
         SELECT @student_id = student_id FROM dbo.ChangeRequest WHERE request_id = @request_id;
         SELECT @current_class = class_id, @current_status = status
         FROM dbo.Student WITH (UPDLOCK,HOLDLOCK) WHERE student_id = @student_id;
-        SELECT @state = status, @author = submitted_by, @change_type = change_type,
+        SELECT @state = status, @change_type = change_type,
                @from_class = from_class_id, @from_status = from_status, @target_class = target_class_id
         FROM dbo.ChangeRequest WITH (UPDLOCK,HOLDLOCK)
         WHERE request_id = @request_id AND student_id = @student_id;
         IF @state IS NULL THROW 51401, N'找不到异动申请。', 1;
         IF @state <> 'PENDING' THROW 51410, N'此申请已经处理。', 1;
-        IF @author = @operator_id THROW 51400, N'申请人不能审核本人的申请。', 1;
 
         SET @now = dbo.fn_LocalNow();
         IF @decision = 'APPROVED'
