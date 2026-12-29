@@ -192,7 +192,7 @@ button:hover,select:hover {border-color:var(--hot)}
       <article class="step"><h3>建立档案</h3><p>按学号识别学生，确定入学日期和初始班级。</p></article>
       <article class="step"><h3>办理注册</h3><p>选择学期，保存办理时的班级和经办人。</p></article>
       <article class="step"><h3>提交申请</h3><p>选择异动类型并填写原因，必要时选择目标班。</p></article>
-      <article class="step"><h3>独立审核</h3><p>管理员核对申请。通过后更新档案，驳回则维持原状。</p></article>
+      <article class="step"><h3>审核异动</h3><p>管理员核对申请。通过后更新档案，驳回则维持原状。</p></article>
     </div>
     <p class="note">建档只需一次。学期注册按学期办理，异动仅在学籍或班级需要变更时提出。</p>
   </div>
@@ -345,7 +345,7 @@ WHERE status = &#x27;PENDING&#x27;;</pre>
     <div class="steps">
       <article class="step"><h3>选择行政班</h3><p>先核对院系、专业和年级，确定学生所在班级。</p></article>
       <article class="step"><h3>录入学生资料</h3><p>填写学号、姓名、性别和入学日期，核对后提交。</p></article>
-      <article class="step"><h3>更正信息</h3><p>允许更正姓名和性别。变更班级或学籍状态须办理异动。</p></article>
+      <article class="step"><h3>更正信息</h3><p>在「编辑」中可更正姓名、性别和已有注册记录的学期。变更班级或学籍状态须办理异动。</p></article>
     </div>
     <p class="note">以学号区分同名学生。查阅个人详情时，可同时看到基本资料、历次注册和异动记录。</p>
   </div>
@@ -353,14 +353,14 @@ WHERE status = &#x27;PENDING&#x27;;</pre>
 
 <section class="slide">
   <p class="kicker">四、系统详细设计</p>
-  <h2 class="title">学期注册须保存办理当时的班级</h2>
+  <h2 class="title">查看和更正学生的注册学期</h2>
   <div class="body">
     <div class="rows">
-      <article class="row"><h3>核对对象</h3><p>查找学生，确认当前学籍状态能够办理注册。</p></article>
-      <article class="row"><h3>选择学期</h3><p>选择本次注册所属学期，检查该学生是否已在本学期办理。</p></article>
-      <article class="row"><h3>保存记录</h3><p>记录学生编号、学期编号、办理时的班级、注册时刻及经办人。</p></article>
+      <article class="row"><h3>查看学期</h3><p>档案单独显示学籍状态和最近注册学期。没有注册记录时显示「学期未分配」。</p></article>
+      <article class="row"><h3>办理注册</h3><p>学期未分配的在读学生可点击「注册」，选择学期并确认。</p></article>
+      <article class="row"><h3>更正学期</h3><p>已有注册记录时，从「编辑」选择原记录和目标学期。同一学生不能重复注册目标学期。</p></article>
     </div>
-    <p class="note">学生后续转班时，当前班级随审批结果更新，原注册记录保留办理时的班级。</p>
+    <p class="note">更正学期时保留该条记录的班级、办理时间和经办人。其他注册记录继续保留。</p>
   </div>
 </section>
 
@@ -386,7 +386,7 @@ WHERE status = &#x27;PENDING&#x27;;</pre>
   <div class="body">
     <div class="steps">
       <article class="step"><h3>提交</h3><p>保存申请原因、原班级和原学籍状态，标记为待审。</p></article>
-      <article class="step"><h3>审核</h3><p>管理员核对待审申请并填写意见。</p></article>
+      <article class="step"><h3>审核</h3><p>管理员可以核对本人或其他人提交的待审申请，填写审核意见。</p></article>
       <article class="step"><h3>处理</h3><p>通过时更新档案和批复。驳回时只保留决定与原因，原档案不变。</p></article>
     </div>
     <p class="note">提交申请、审核处理和查询结果要使用同一个申请编号。已经处理的申请不能再次审批。</p>
@@ -475,12 +475,12 @@ def review(request_id: Id, data: Review, request: Request):
   <div class="body">
     <table class="compact"><thead><tr><th>测试场景</th><th>执行操作</th><th>应核对的结果</th></tr></thead><tbody>
       <tr><td>重复注册</td><td>同一学生连续办理两次本学期注册</td><td>只保留一条注册记录。</td></tr>
-      <tr><td>跨专业转班</td><td>用转班申请选择另一专业</td><td>拒绝无效目标。</td></tr>
+      <tr><td>学期更正</td><td>编辑已注册学生，改选另一学期</td><td>学期更新，原班级和经办信息保留。</td></tr>
       <tr><td>管理员审批</td><td>管理员审核本人提交的申请</td><td>允许处理，记录审核人和意见。</td></tr>
       <tr><td>驳回申请</td><td>填写意见后驳回休学申请</td><td>保留原状态和审核意见。</td></tr>
       <tr><td>转专业获批</td><td>对照当前档案和注册历史</td><td>当前班级更新，原注册班级不变。</td></tr>
     </tbody></table>
-    <p class="note">以上场景已用合成数据验证。并发办理同一学生的学期注册时，系统只保存一条记录。</p>
+    <p class="note">Windows 临时库已验证旧版审核规则升级、管理员审核本人申请及浏览器更正学期。</p>
   </div>
 </section>
 
