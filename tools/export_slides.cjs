@@ -59,6 +59,9 @@ function inspectPages(slides) {
     range.selectNodeContents(title);
     if (range.getBoundingClientRect().height > 1.5 * parseFloat(style.lineHeight)) errors.push('标题换行');
     if (!title.innerText.trim() || !slide.querySelector('.body')?.innerText.trim()) errors.push('缺少正文或标题');
+    for (const img of slide.querySelectorAll('img')) {
+      if (!img.complete || !img.naturalWidth) errors.push('图片未加载 ' + (img.getAttribute('src') || ''));
+    }
     return { page: n, title: title.innerText, titlePx: +parseFloat(style.fontSize).toFixed(1),
       bodyPx: [...sizes], errors: [...new Set(errors)] };
   });
@@ -120,6 +123,9 @@ async function exportSlides() {
     const stale = (await fs.readdir(images)).filter(s => /^\d+\.png$/.test(s) && parseInt(s, 10) > count);
     assert.deepEqual(stale, [], '请先移走超过新页数的旧图片 ' + stale.join(', '));
     await fs.copyFile(source, deck);
+    const shots = path.join(out, 'shots');
+    await fs.rm(shots, { recursive: true, force: true });
+    await fs.cp(path.join(root, 'slides/shots'), shots, { recursive: true });
     const pages = page.locator('.deck > .slide');
     assert.equal(await pages.count(), count);
     const seen = new Set();
@@ -138,6 +144,12 @@ async function exportSlides() {
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: path.join(out, '学籍ER图.png') });
     assert.deepEqual(errors, []);
+    const exported = await browser.newPage({ offline: true, viewport });
+    await exported.goto(pathToFileURL(deck).href);
+    const missing = await exported.evaluate(() => [...document.images]
+      .filter(img => !img.complete || !img.naturalWidth).map(img => img.getAttribute('src')));
+    assert.deepEqual(missing, [], '导出成品中的图片未加载');
+    await exported.close();
     console.log(count, 'unique slides, 1920x1080; ER diagram, 3600x2600');
   } finally {
     await browser.close();

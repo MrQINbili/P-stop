@@ -521,6 +521,44 @@
       }
     }
 
+    .shots {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.6em;
+      align-items: start
+    }
+
+    .shot {
+      border: 1px solid var(--line);
+      background: var(--soft);
+      box-shadow: 0 .35em .9em rgba(22, 44, 68, .10);
+      overflow: hidden
+    }
+
+    .shot img {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1610 / 1006;
+      object-fit: cover
+    }
+
+    .shot figcaption {
+      padding: .5em .75em;
+      border-top: 1px solid var(--line);
+      line-height: 1.45
+    }
+
+    .shot figcaption small {
+      display: block;
+      font-size: var(--fine);
+      color: var(--dim)
+    }
+
+    .shot figcaption b {
+      color: var(--blue)
+    }
+
     [contenteditable] {
       outline: 1px dashed var(--blue);
       cursor: text
@@ -789,11 +827,11 @@
               <h3>系统详细设计</h3>
               <p>建档、注册与异动审核</p>
             </a>
-            <a href="#22"><span class="idx">05</span>
+            <a href="#25"><span class="idx">05</span>
               <h3>主要程序清单</h3>
               <p>核心源文件和关键 SQL</p>
             </a>
-            <a href="#25"><span class="idx">06</span>
+            <a href="#28"><span class="idx">06</span>
               <h3>实训总结与体会</h3>
               <p>验证方法与设计体会</p>
             </a>
@@ -1380,6 +1418,60 @@ WHERE status = &#x27;PENDING&#x27;;</pre>
       </section>
 
       <section class="slide">
+        <p class="kicker">四、系统详细设计 · 运行界面实拍</p>
+        <h2 class="title">运行界面实拍：工作台与学生档案</h2>
+        <div class="body">
+          <div class="shots">
+            <figure class="shot">
+              <img src="shots/01-workbench.png" width="1610" height="1006" alt="学籍管理系统工作台：档案总数、在读人数、学期注册、待审核异动和待审核申请列表">
+              <figcaption><small><b>工作台</b>：汇总档案、在读、学期注册与待审核异动。</small></figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="shots/02-student-detail.png" width="1610" height="1006" alt="学生档案详情：学生学籍状态、最近注册学期、学期注册履历与异动履历">
+              <figcaption><small><b>学生档案详情</b>：集中查看基本资料、注册履历与异动履历。</small></figcaption>
+            </figure>
+          </div>
+          <p class="note">截图来自本机演示库（合成数据，2026-12-30），与建档、注册和异动流程一致。</p>
+        </div>
+      </section>
+
+      <section class="slide">
+        <p class="kicker">四、系统详细设计 · 运行界面实拍</p>
+        <h2 class="title">运行界面实拍：学期注册与异动审核</h2>
+        <div class="body">
+          <div class="shots">
+            <figure class="shot">
+              <img src="shots/03-registrations.png" width="1610" height="1006" alt="学期注册列表：按学号或姓名、学期查询注册记录，显示注册时专业班级、办理时间、经办人和编辑入口">
+              <figcaption><small><b>学期注册</b>：按学号、学期查询；注册时的班级随记录保留。</small></figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="shots/04-review.png" width="1610" height="1006" alt="学籍异动审核申请弹窗：显示学生、异动类型、原学籍、拟转入、提交人、申请原因和审核结果及意见输入框">
+              <figcaption><small><b>异动审核</b>：核对原学籍、拟转入班级和申请原因，填写结果与意见。</small></figcaption>
+            </figure>
+          </div>
+          <p class="note">提交申请只写入待审记录；审核通过后才更新档案，驳回保留原状。</p>
+        </div>
+      </section>
+
+      <section class="slide">
+        <p class="kicker">四、系统详细设计 · 运行界面实拍</p>
+        <h2 class="title">运行界面实拍：学籍统计与操作留痕</h2>
+        <div class="body">
+          <div class="shots">
+            <figure class="shot">
+              <img src="shots/05-statistics.png" width="1610" height="1006" alt="学籍统计页面：按院系统计总人数、在读、休学、退学、毕业和学期已注册人数，并显示历年异动办理情况">
+              <figcaption><small><b>学籍统计</b>：按院系汇总各类学籍人数与学期已注册人数。</small></figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="shots/06-logs.png" width="1610" height="1006" alt="操作日志页面：按时间倒序显示操作人、操作、对象和详情，包括导入模拟数据、异动申请、审批通过和驳回">
+              <figcaption><small><b>操作日志</b>：按时间倒序查看导入、申请与审核的经办记录。</small></figcaption>
+            </figure>
+          </div>
+          <p class="note">统计分别按学生当前班级和注册时的班级汇总；操作日志保留申请、审核和经办账号。</p>
+        </div>
+      </section>
+
+      <section class="slide">
         <p class="kicker">五、主要程序清单</p>
         <h2 class="title">数据库主要程序清单</h2>
         <div class="body">
@@ -1456,7 +1548,7 @@ def review(request_id: Id, data: Review, request: Request):
         return db.one(&quot;EXEC dbo.usp_ReviewChange ?,?,?,?&quot;,
                       request_id, data.decision,
                       data.review_note, actor[&quot;user_id&quot;])</pre>
-          <p class="note">页面提交申请编号、决定和意见。数据库还要检查审核人与提交人是否为同一人。</p>
+          <p class="note">页面提交申请编号、决定和意见。数据库还要校验审核人具备管理员角色，并重新核对申请仍为待审、原状态和原班级与学生档案一致。</p>
         </div>
       </section>
 
@@ -1500,7 +1592,7 @@ def review(request_id: Id, data: Review, request: Request):
               </tr>
             </tbody>
           </table>
-          <p class="note">Windows 临时库已验证旧版审核规则升级、管理员审核本人申请及浏览器更正学期。</p>
+          <p class="note">Windows 临时库已验证旧规则升级、管理员审核本人申请、并发审批和浏览器更正学期。</p>
         </div>
       </section>
 

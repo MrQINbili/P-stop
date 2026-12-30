@@ -168,7 +168,7 @@ cd services\api
 ## 更多文档
 
 - [使用说明](docs/使用说明.md)：普通用户从零启动、首次连接 SQL Server、导入演示数据、课堂演示与常见问题。
-- [本机开发](docs/本机开发.md)：环境检查、Windows 实测步骤、后端测试与回退。
-- [部署方案](docs/部署方案.md)：Windows 双机部署、权限、Docker + Nginx 对外部署与回退。
+- [本机开发](docs/本机开发.md)：环境检查、Windows 启动与验收步骤、前后端测试与定位问题。
+- [部署方案](docs/部署方案.md)：Windows 运行环境、权限边界、回退与对外部署前置条件。
 - [接口清单](docs/接口清单.md) · [数据模型](docs/数据模型.md) · [字段字典](docs/字段字典.md) · [验收标准](docs/验收标准.md) · [项目现状](docs/未完成事项.md) · [全部文档](docs/README.md)。
-- 离线答辩稿：[成品/学籍管理系统.html](成品/学籍管理系统.html)，双击即可用浏览器放映。个人报告提纲见 [report/README.md](report/README.md)。
+- 离线答辩稿：[slides/deck.html](slides/deck.html)，共 29 页，含实际运行界面截图，双击即可用浏览器放映；[成品/学籍管理系统.html](成品/学籍管理系统.html) 是带逐页图片的导出版。个人报告提纲见 [report/README.md](report/README.md)。
