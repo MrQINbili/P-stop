@@ -17,7 +17,7 @@
 | [docs/](docs/) | 需求、接口、数据模型、部署、验收与使用说明 | [文档索引](docs/README.md) |
 | [成品/](成品/) | 预构建网页包与离线答辩材料 | `一键启动.cmd` 优先使用网页包 |
 
-环境要求：Windows x64 应用机；Python 3.12（由启动脚本准备的 uv 管理）；Node.js 24 与 npm（管理端开发、测试和构建）；SQL Server 2025（本机或另一台 Windows 主机）。Ubuntu 22.04 只用于将来的 Docker + Nginx 部署，见 [部署方案](docs/部署方案.md)。
+环境要求：Windows x64 应用机；Python 3.15（由启动脚本准备的 uv 管理）；Node.js 24 与 npm（管理端开发、测试和构建）；SQL Server 2025（本机或另一台 Windows 主机）。Ubuntu 22.04 只用于将来的 Docker + Nginx 部署，见 [部署方案](docs/部署方案.md)。
 
 ## 本地开发
 
@@ -38,7 +38,7 @@
 一键启动.cmd --build-only
 ```
 
-PowerShell 中写 `.\一键启动.cmd --build-only`。这一步会准备后端虚拟环境（Python 3.12 与 `requirements.txt` 锁定依赖），并确保管理端依赖和构建产物可用；需要联网下载 uv、Python 依赖或 Node。它只准备环境，不启动服务。
+PowerShell 中写 `.\一键启动.cmd --build-only`。这一步会准备后端虚拟环境（Python 3.15 与 `requirements.txt` 锁定依赖），并确保管理端依赖和构建产物可用；需要联网下载 uv、Python 依赖或 Node。它只准备环境，不启动服务。
 
 ### 2. 启动后端（终端 A）
 

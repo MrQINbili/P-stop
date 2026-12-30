@@ -66,7 +66,7 @@ function Initialize-Api {
     $stamp = Join-Path $api '.venv\campus.sha256'
     if ((Test-Path -LiteralPath $python) -and (Test-Path -LiteralPath $stamp) -and
         [IO.File]::ReadAllText($stamp) -eq $lockHash) {
-        & $python -I -c 'import sys, fastapi, mssql_python, uvicorn; sys.exit(sys.version_info[:2] != (3,12))'
+        & $python -I -c 'import sys, fastapi, mssql_python, uvicorn; sys.exit(sys.version_info[:2] != (3,15))'
         if ($LASTEXITCODE -eq 0) { return }
     }
 
@@ -77,8 +77,8 @@ function Initialize-Api {
     $env:UV_NO_MODIFY_PATH = '1'
     $env:UV_SYSTEM_CERTS = '1'
     $uv = Get-PortableTool $cache "uv-$uvVersion" $uvUrl $uvHash 'uv.exe'
-    Write-Host '正在准备 Python 3.12 和数据库驱动…'
-    & $uv venv --python 3.12 --python-preference system --allow-existing .venv
+    Write-Host '正在准备 Python 3.15 和数据库驱动…'
+    & $uv venv --python 3.15 --python-preference system --allow-existing .venv
     if ($LASTEXITCODE -ne 0) { throw '创建 Python 环境失败，请检查网络和目录写入权限。' }
     & $uv pip sync --python $python --only-binary ':all:' --require-hashes requirements.txt
     if ($LASTEXITCODE -ne 0) { throw '安装后端依赖失败，请检查网络和上方提示后重试。' }
