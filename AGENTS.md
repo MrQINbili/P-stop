@@ -15,7 +15,6 @@ Mac 仅开发和检查文档，不启动业务系统。Vue 3 管理网页与 Pyt
 |[apps/admin/](apps/admin/)|Vue 3 管理端|只放本端工程，依赖、锁文件与缓存留在这里|
 |[services/api/](services/api/)|FastAPI 与数据访问|虚拟环境和清单留在本工程|
 |[database/](database/)|SQL 脚本与测试|改结构同步模型与约束测试，备份不入库|
-|[assets/](assets/)|公共资源母版|只改母版，有副本时跑同步脚本|
 |[docs/](docs/)|课程、设计与验收|现状只维护在未完成事项页|
 |[report/](report/)|个人手写提纲|按本人实作取材|
 |[plan/](plan/)|里程碑|登记独立分工|
